@@ -343,8 +343,7 @@
                                             <div class="flex items-center gap-2 flex-shrink-0">
                                                 <span class="text-white/30 text-[10px] font-mono whitespace-nowrap pt-1">
                                                     {{ $occurrence->date->format('d/m/Y') }}
-                                                    {{ $occurrence->time ? ' ' . substr($occurrence->time, 0, 5) : '' }}[cite:
-                                                    1]
+                                                    {{ $occurrence->time ? ' ' . substr($occurrence->time, 0, 5) : '' }}
                                                 </span>
 
                                                 {{-- BOTÃO EXCLUIR (MOBILE) --}}
