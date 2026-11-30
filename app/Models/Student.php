@@ -336,4 +336,34 @@ class Student extends Model
 
         return $finalScore < $passingGrade;
     }
+
+    /**
+     * Retorna a situação geral do aluno na turma considerando todas as disciplinas.
+     * Possíveis retornos: 'pending', 'approved', 'recovery'
+     */
+    public function getOverallAcademicStatus(int $classroomId, $subjects, float $passingGrade = 6.0): array
+    {
+        $recoveryCount = 0;
+        $hasPending = false;
+
+        foreach ($subjects as $subject) {
+            $inRecovery = $this->isInRecovery($classroomId, $subject->id, $passingGrade);
+
+            if ($inRecovery === null) {
+                $hasPending = true;
+            } elseif ($inRecovery === true) {
+                $recoveryCount++;
+            }
+        }
+
+        if ($recoveryCount > 0) {
+            return ['status' => 'recovery', 'count' => $recoveryCount];
+        }
+
+        if ($hasPending || $subjects->isEmpty()) {
+            return ['status' => 'pending', 'count' => 0];
+        }
+
+        return ['status' => 'approved', 'count' => 0];
+    }
 }

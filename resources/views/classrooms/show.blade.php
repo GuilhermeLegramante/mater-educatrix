@@ -85,12 +85,34 @@
                                             </p>
                                         </td>
 
-                                        <!-- Coluna: Status -->
+                                        {{-- Coluna: Status --}}
                                         <td class="px-8 py-4 text-center">
-                                            <span
-                                                class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter bg-green-100 text-green-700">
-                                                Ativo
-                                            </span>
+                                            @php
+                                                $academicStatus = $student->getOverallAcademicStatus(
+                                                    $classroom->id,
+                                                    $classroom->subjects,
+                                                );
+                                            @endphp
+
+                                            <div class="flex flex-col items-center justify-center gap-1.5">
+                                                <span
+                                                    class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter bg-green-100 text-green-700">
+                                                    Ativo
+                                                </span>
+
+                                                @if ($academicStatus['status'] === 'approved')
+                                                    <span
+                                                        class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-tighter bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                        Aprovado
+                                                    </span>
+                                                @elseif ($academicStatus['status'] === 'recovery')
+                                                    <span
+                                                        class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-tighter bg-rose-50 text-rose-700 border border-rose-200"
+                                                        title="Disciplinas abaixo da média final">
+                                                        Em Recuperação ({{ $academicStatus['count'] }})
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </td>
 
                                         <!-- Coluna: Ações -->
@@ -172,28 +194,66 @@
                                                                 $bimesterResult &&
                                                                 $bimesterResult->concept &&
                                                                 $bimesterResult->concept !== $automaticConcept;
+
+                                                            // Cálculo anual ponderado e status de recuperação
+                                                            $annualScore = $student->getFormattedFinalScore(
+                                                                $classroom->id,
+                                                                $subject->id,
+                                                            );
+                                                            $inRecovery = $student->isInRecovery(
+                                                                $classroom->id,
+                                                                $subject->id,
+                                                            );
                                                         @endphp
 
                                                         <div
                                                             class="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50">
                                                             <div>
-                                                                <span
-                                                                    class="block text-xs font-bold text-navy-900 uppercase">
-                                                                    {{ $subject->name }}
-                                                                </span>
-                                                                <div class="flex items-center gap-1.5 mt-0.5">
+                                                                <div class="flex items-center gap-2">
                                                                     <span
-                                                                        class="text-[9px] text-slate-400 font-bold uppercase">Nota:</span>
-                                                                    <span
-                                                                        class="text-[10px] font-mono font-bold text-navy-900 bg-slate-200/60 px-1.5 py-0.2 rounded">
-                                                                        {{ $score }}
+                                                                        class="block text-xs font-bold text-navy-900 uppercase">
+                                                                        {{ $subject->name }}
                                                                     </span>
+
+                                                                    {{-- Badge de Situação Final da Disciplina --}}
+                                                                    @if ($inRecovery === true)
+                                                                        <span
+                                                                            class="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                                                            Em Recuperação
+                                                                        </span>
+                                                                    @elseif ($inRecovery === false)
+                                                                        <span
+                                                                            class="px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                                                            Aprovado
+                                                                        </span>
+                                                                    @endif
+                                                                </div>
+
+                                                                <div class="flex items-center gap-3 mt-1">
+                                                                    <div class="flex items-center gap-1">
+                                                                        <span
+                                                                            class="text-[9px] text-slate-400 font-bold uppercase">Nota
+                                                                            Bim.:</span>
+                                                                        <span
+                                                                            class="text-[10px] font-mono font-bold text-navy-900 bg-slate-200/60 px-1.5 py-0.2 rounded">
+                                                                            {{ $score }}
+                                                                        </span>
+                                                                    </div>
+
+                                                                    <div class="flex items-center gap-1">
+                                                                        <span
+                                                                            class="text-[9px] text-slate-400 font-bold uppercase">Média
+                                                                            Final:</span>
+                                                                        <span
+                                                                            class="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded {{ $inRecovery === true ? 'bg-rose-100 text-rose-800' : ($inRecovery === false ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200/60 text-navy-900') }}">
+                                                                            {{ $annualScore }}
+                                                                        </span>
+                                                                    </div>
                                                                 </div>
                                                             </div>
 
                                                             <div class="flex items-center gap-3">
                                                                 @if ($isOverridden)
-                                                                    {{-- Exibe Prévio -> Final somente se o conceito foi alterado --}}
                                                                     <div class="text-right">
                                                                         <span
                                                                             class="block text-[9px] text-slate-400 font-black uppercase">Prévio</span>
@@ -220,7 +280,6 @@
                                                                         Alterado
                                                                     </span>
                                                                 @else
-                                                                    {{-- Exibe apenas o Conceito Único se não foi alterado --}}
                                                                     <div class="text-right">
                                                                         <span
                                                                             class="block text-[9px] text-slate-400 font-black uppercase">Conceito</span>
