@@ -286,4 +286,54 @@ class Student extends Model
 
         return '-';
     }
+
+    /**
+     * Calcula a média final ponderada dos 4 bimestres em uma disciplina.
+     * Fórmula: (B1 + B2 + B3 + (B4 * 2)) / 5
+     * Retorna null caso algum dos 4 bimestres ainda não tenha nota lançada.
+     */
+    public function getFinalScore(int $classroomId, int $subjectId): ?float
+    {
+        $scores = [];
+
+        for ($bimester = 1; $bimester <= 4; $bimester++) {
+            $score = $this->getBimesterScore($classroomId, $subjectId, $bimester);
+
+            // Se algum bimestre ainda não possui nota, não fecha a média anual
+            if ($score === null) {
+                return null;
+            }
+
+            $scores[$bimester] = $score;
+        }
+
+        $weightedSum = $scores[1] + $scores[2] + $scores[3] + ($scores[4] * 2);
+
+        return round($weightedSum / 5, 1);
+    }
+
+    /**
+     * Retorna a nota final formatada (ex: "7,4") ou um valor padrão.
+     */
+    public function getFormattedFinalScore(int $classroomId, int $subjectId, string $default = '-'): string
+    {
+        $finalScore = $this->getFinalScore($classroomId, $subjectId);
+
+        return $finalScore !== null ? number_format($finalScore, 1, ',', '.') : $default;
+    }
+
+    /**
+     * Verifica se o aluno está em recuperação na disciplina.
+     * Retorna null se a nota final ainda não puder ser calculada (bimestres pendentes).
+     */
+    public function isInRecovery(int $classroomId, int $subjectId, float $passingGrade = 6.0): ?bool
+    {
+        $finalScore = $this->getFinalScore($classroomId, $subjectId);
+
+        if ($finalScore === null) {
+            return null;
+        }
+
+        return $finalScore < $passingGrade;
+    }
 }
