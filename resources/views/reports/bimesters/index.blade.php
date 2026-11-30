@@ -111,7 +111,7 @@
         {{-- TABELA DE CONCEITOS --}}
         <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden backdrop-blur-sm">
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full min-w-[920px] text-left border-collapse">
                     <thead
                         class="bg-slate-50 text-slate-400 text-[9px] uppercase font-black tracking-widest border-b border-slate-100">
                         <tr>
@@ -120,31 +120,71 @@
                             <th class="px-4 py-4 text-center">1º Bimestre</th>
                             <th class="px-4 py-4 text-center">2º Bimestre</th>
                             <th class="px-4 py-4 text-center">3º Bimestre</th>
-                            <th class="px-4 py-4 text-center">4º Bimestre</th>
+                            <th class="px-4 py-4 text-center">
+                                4º Bimestre <span class="text-gold-600">(×2)</span>
+                            </th>
+                            <th class="px-4 py-4 text-center">Média Final</th>
+                            <th class="px-6 py-4 text-right">Situação</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($studentsData as $item)
                             @php
                                 $student = $item['student'];
+                                $classroomId = $selectedClassroomId ?? request('classroom_id');
+
+                                // Calcula a situação geral do aluno com base nas disciplinas listadas
+                                $listedSubjects = collect($item['subjects'])->pluck('subject');
+                                $overallStatus =
+                                    $classroomId && method_exists($student, 'getOverallAcademicStatus')
+                                        ? $student->getOverallAcademicStatus($classroomId, $listedSubjects)
+                                        : ['status' => 'pending', 'count' => 0];
                             @endphp
 
                             @foreach ($item['subjects'] as $index => $subjectData)
                                 @php
                                     $subject = $subjectData['subject'];
+
+                                    $finalFormatted =
+                                        $classroomId && method_exists($student, 'getFormattedFinalScore')
+                                            ? $student->getFormattedFinalScore($classroomId, $subject->id)
+                                            : '-';
+
+                                    $inRecovery =
+                                        $classroomId && method_exists($student, 'isInRecovery')
+                                            ? $student->isInRecovery($classroomId, $subject->id)
+                                            : null;
                                 @endphp
 
                                 <tr class="hover:bg-slate-50/50 transition-colors">
-                                    {{-- Nome do Aluno --}}
+                                    {{-- Nome do Aluno + Resumo Geral --}}
                                     @if ($index === 0)
                                         <td class="px-6 py-4 font-bold text-navy-900 text-sm align-top border-r border-slate-100 bg-slate-50/20"
                                             rowspan="{{ count($item['subjects']) }}">
-                                            <div class="flex items-center gap-3">
+                                            <div class="flex items-start gap-3">
                                                 <div
-                                                    class="w-8 h-8 rounded-lg bg-navy-900 text-gold-500 flex items-center justify-center font-classic text-sm shrink-0">
+                                                    class="w-8 h-8 rounded-lg bg-navy-900 text-gold-500 flex items-center justify-center font-classic text-sm shrink-0 mt-0.5">
                                                     {{ mb_substr($student->name, 0, 1) }}
                                                 </div>
-                                                <span class="uppercase tracking-tight">{{ $student->name }}</span>
+                                                <div class="space-y-1.5">
+                                                    <span class="block uppercase tracking-tight leading-snug">
+                                                        {{ $student->name }}
+                                                    </span>
+
+                                                    @if ($overallStatus['status'] === 'recovery')
+                                                        <span
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                            Em Recuperação ({{ $overallStatus['count'] }})
+                                                        </span>
+                                                    @elseif ($overallStatus['status'] === 'approved')
+                                                        <span
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                            Aprovado
+                                                        </span>
+                                                    @endif
+                                                </div>
                                             </div>
                                         </td>
                                     @endif
@@ -157,9 +197,6 @@
                                     {{-- Conceitos e Notas dos 4 Bimestres --}}
                                     @foreach ([1, 2, 3, 4] as $bimester)
                                         @php
-                                            $classroomId = $selectedClassroomId ?? request('classroom_id');
-
-                                            // 1. Busca a nota formatada (0 a 10)
                                             $score = method_exists($student, 'getFormattedBimesterScore')
                                                 ? $student->getFormattedBimesterScore(
                                                     $classroomId,
@@ -168,15 +205,12 @@
                                                 )
                                                 : '-';
 
-                                            // 2. Busca o conceito prévio (automático)
                                             $automaticConcept = method_exists($student, 'getConcept')
                                                 ? $student->getConcept($classroomId, $subject->id, $bimester)
                                                 : null;
 
-                                            // 3. Obtém o conceito final consolidado retornado pelo Controller
                                             $finalConcept = $subjectData['bimesters'][$bimester] ?? '-';
 
-                                            // 4. Verifica se houve alteração manual
                                             $isOverridden =
                                                 !empty($automaticConcept) &&
                                                 !empty($finalConcept) &&
@@ -233,11 +267,46 @@
                                             </div>
                                         </td>
                                     @endforeach
+
+                                    {{-- Média Final Ponderada --}}
+                                    <td class="px-4 py-4 text-center align-middle">
+                                        @if ($inRecovery !== null)
+                                            <span
+                                                class="inline-block px-2.5 py-1 rounded-lg font-mono font-black text-xs {{ $inRecovery ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-navy-900 text-gold-400' }}"
+                                                title="Média ponderada: (1ºB + 2ºB + 3ºB + 4ºB×2) ÷ 5">
+                                                {{ $finalFormatted }}
+                                            </span>
+                                        @else
+                                            <span class="text-xs font-mono font-bold text-slate-300">-</span>
+                                        @endif
+                                    </td>
+
+                                    {{-- Situação Final da Disciplina --}}
+                                    <td class="px-6 py-4 text-right align-middle whitespace-nowrap">
+                                        @if ($inRecovery === true)
+                                            <span
+                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                Em Recuperação
+                                            </span>
+                                        @elseif ($inRecovery === false)
+                                            <span
+                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                Aprovado
+                                            </span>
+                                        @else
+                                            <span
+                                                class="inline-flex items-center px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-400">
+                                                Pendente
+                                            </span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="6" class="py-12 text-center text-slate-400 italic font-serif">
+                                <td colspan="8" class="py-12 text-center text-slate-400 italic font-serif">
                                     Nenhum registro de conceito encontrado para os filtros selecionados.
                                 </td>
                             </tr>
