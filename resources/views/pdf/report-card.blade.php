@@ -521,7 +521,7 @@
             </td>
 
             <td width="16%">
-                <span class="label">Ano / Bimestre</span>
+                <span class="label">Período</span>
                 <span class="value">
                     {{ $settings?->current_year ?? now()->year }}
                     @if ($settings?->active_bimester)
