@@ -23,6 +23,9 @@ use App\Http\Controllers\UserController;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
+use App\Models\Classroom;
+use App\Models\Student;
+
 require __DIR__ . '/auth.php';
 
 Route::get('/manifest.json', function () {
@@ -170,4 +173,49 @@ Route::get('/teste', function () {
     //     ]
     // );
     dd(auth()->user()->role);
+});
+
+
+
+Route::get('/debug-notas/{classroom}/{student?}', function (Classroom $classroom, ?Student $student = null) {
+    $classroom->load(['students', 'subjects']);
+    $studentsToInspect = $student ? collect([$student]) : $classroom->students;
+
+    $report = $studentsToInspect->map(function ($st) use ($classroom) {
+        return [
+            'aluno' => "{$st->name} (ID: {$st->id})",
+            'status_geral' => $st->getOverallAcademicStatus($classroom->id, $classroom->subjects),
+            'disciplinas' => $classroom->subjects->mapWithKeys(function ($sub) use ($st, $classroom) {
+                $b1 = $st->getBimesterScore($classroom->id, $sub->id, 1);
+                $b2 = $st->getBimesterScore($classroom->id, $sub->id, 2);
+                $b3 = $st->getBimesterScore($classroom->id, $sub->id, 3);
+                $b4 = $st->getBimesterScore($classroom->id, $sub->id, 4);
+
+                return [
+                    $sub->name => [
+                        'notas_bimestres' => [
+                            '1B' => $b1 ?? 'NULL (sem nota)',
+                            '2B' => $b2 ?? 'NULL (sem nota)',
+                            '3B' => $b3 ?? 'NULL (sem nota)',
+                            '4B (peso 2)' => $b4 ?? 'NULL (sem nota)',
+                        ],
+                        'conceitos_consolidados' => [
+                            '1B' => $st->getConsolidatedConcept($classroom->id, $sub->id, 1),
+                            '2B' => $st->getConsolidatedConcept($classroom->id, $sub->id, 2),
+                            '3B' => $st->getConsolidatedConcept($classroom->id, $sub->id, 3),
+                            '4B' => $st->getConsolidatedConcept($classroom->id, $sub->id, 4),
+                        ],
+                        'media_final_calculada' => $st->getFinalScore($classroom->id, $sub->id) ?? 'NULL',
+                        'em_recuperacao' => match ($st->isInRecovery($classroom->id, $sub->id)) {
+                            true => 'SIM (EM RECUPERAÇÃO)',
+                            false => 'NÃO (APROVADO)',
+                            null => 'PENDENTE (retornou null)',
+                        },
+                    ],
+                ];
+            }),
+        ];
+    });
+
+    return response()->json($report, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 });
