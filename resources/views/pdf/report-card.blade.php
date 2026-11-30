@@ -104,7 +104,7 @@
 
         .student-box td {
             padding: 10px 15px;
-            font-size: 10pt;
+            font-size: 8pt;
         }
 
         .label {
@@ -153,7 +153,7 @@
             padding: 10px 10px;
             border: 1px solid #e2e8f0;
             text-align: center;
-            font-size: 10pt;
+            font-size: 8pt;
         }
 
         /* Linhas alternadas para facilitar leitura */
@@ -170,7 +170,7 @@
             font-weight: 900;
             color: #d4af37;
             /* Dourado / Gold 500 */
-            font-size: 11pt;
+            font-size: 9pt;
         }
 
         /* Classes de Destaque para a Situação Final */
@@ -183,7 +183,7 @@
 
         /* Seção de Relatos Observacionais / Preceptoria */
         .section-title {
-            font-size: 11pt;
+            font-size: 9pt;
             text-transform: uppercase;
             letter-spacing: 1.5px;
             color: #0f172a;
@@ -409,7 +409,7 @@
             display: inline-block;
             padding: 3px 6px;
             border-radius: 4px;
-            font-size: 7pt;
+            font-size: 6pt;
             font-weight: bold;
             text-transform: uppercase;
             letter-spacing: 0.4px;
@@ -453,7 +453,7 @@
                     <p>Educatrix</p>
                 </td>
                 <td class="header-meta">
-                    <div style="font-size: 11pt; color: #0f172a; margin-bottom: 2px;">Boletim Escolar</div>
+                    <div style="font-size: 9pt; color: #0f172a; margin-bottom: 2px;">Boletim Escolar</div>
                     <div
                         style="font-size: 8pt; color: #475569; font-weight: normal; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
                         Ano Letivo: <strong>{{ $settings?->current_year ?? now()->year }}</strong>
