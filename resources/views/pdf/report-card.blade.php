@@ -545,70 +545,47 @@
         </tr>
     </table>
 
-    {{-- SEÇÃO 1: RENDIMENTO POR DISCIPLINA (NOTAS) --}}
+    {{-- SEÇÃO 1: RENDIMENTO POR DISCIPLINA (SOMENTE CONCEITOS) --}}
     @if ($showGrades)
         <div class="section-title">Rendimento por Disciplina</div>
         <table class="report-table">
             <thead>
                 <tr>
-                    <th class="subject-col" rowspan="2" width="24%" style="vertical-align: middle;">
+                    <th class="subject-col" rowspan="2" width="28%" style="vertical-align: middle;">
                         Disciplinas Obrigatórias
                     </th>
-                    <th colspan="2" width="10%">1º Bim</th>
-                    <th colspan="2" width="10%">2º Bim</th>
-                    <th colspan="2" width="10%">3º Bim</th>
-                    <th colspan="2" width="10%">4º Bim <span style="color: #d4af37; font-size: 7pt;">(×2)</span>
-                    </th>
-                    <th rowspan="2" width="7%"
+                    <th colspan="2" width="12%">1º Bim</th>
+                    <th colspan="2" width="12%">2º Bim</th>
+                    <th colspan="2" width="12%">3º Bim</th>
+                    <th colspan="2" width="12%">4º Bim</th>
+                    <th rowspan="2" width="11%"
                         style="background-color: #1e293b; border-color: #1e293b; vertical-align: middle;">
-                        Nota<br>Anual
+                        Final
                     </th>
-                    <th rowspan="2" width="9%"
-                        style="background-color: #1e293b; border-color: #1e293b; vertical-align: middle;">
-                        Rec.<br>(R)
-                    </th>
-                    <th rowspan="2" width="8%"
-                        style="background-color: #1e293b; border-color: #1e293b; vertical-align: middle;">
-                        Média<br>Final
-                    </th>
-                    <th rowspan="2" width="12%"
+                    <th rowspan="2" width="13%"
                         style="background-color: #1e293b; border-color: #1e293b; vertical-align: middle;">
                         Situação
                     </th>
                 </tr>
                 <tr>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
 
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
 
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
 
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($subjects as $subject)
                     @php
-                        $annualScore = method_exists($student, 'getAnnualScore')
-                            ? $student->getAnnualScore($classroom->id, $subject->id)
-                            : null;
-
-                        $r1 = method_exists($student, 'getRecoveryExamScore')
-                            ? $student->getRecoveryExamScore($classroom->id, $subject->id, 'R1')
-                            : null;
-
-                        $r2 = method_exists($student, 'getRecoveryExamScore')
-                            ? $student->getRecoveryExamScore($classroom->id, $subject->id, 'R2')
-                            : null;
-
-                        $recoveryScore = method_exists($student, 'getRecoveryScore')
-                            ? $student->getRecoveryScore($classroom->id, $subject->id)
-                            : null;
-
+                        // Calcula o fechamento completo (incluindo recuperação R1/R2 se houver)
+                        // e converte para o conceito final correspondente
                         $finalScore = method_exists($student, 'getFinalScore')
                             ? $student->getFinalScore($classroom->id, $subject->id)
                             : null;
@@ -625,80 +602,29 @@
                             <span class="subject-name">{{ $subject->name }}</span>
                         </td>
 
-                        {{-- Loop dos 4 Bimestres (Conceito + Nota Numérica) --}}
+                        {{-- Loop dos 4 Bimestres (Apenas Conceito + Faltas) --}}
                         @for ($bimester = 1; $bimester <= 4; $bimester++)
-                            @php
-                                $bimScore = $student->getBimesterScore($classroom->id, $subject->id, $bimester);
-                                $bimConcept = $student->getConsolidatedConcept($classroom->id, $subject->id, $bimester);
-                            @endphp
-
-                            <td style="padding: 7px 4px;">
-                                <span class="concept-badge">{{ $bimConcept }}</span>
-                                <span class="score-sub">
-                                    {{ $bimScore !== null ? number_format($bimScore, 1, ',', '.') : '-' }}
+                            <td>
+                                <span class="concept-badge">
+                                    {{ $student->getConsolidatedConcept($classroom->id, $subject->id, $bimester) }}
                                 </span>
                             </td>
-                            <td
-                                style="background-color: #fff; color: #64748b; font-size: 8.5pt; font-family: monospace; padding: 7px 4px;">
+                            <td style="background-color: #fff; color: #64748b; font-size: 9pt; font-family: monospace;">
                                 {{-- {{ $getAbsencesCount($subject->id, $bimester) }} --}}
                                 -
                             </td>
                         @endfor
 
-                        {{-- Nota Anual (NA) --}}
-                        <td
-                            style="background-color: #f8fafc; font-family: monospace; font-weight: bold; font-size: 9.5pt; padding: 7px 4px;">
-                            @if ($annualScore !== null)
-                                <span style="color: {{ $annualScore < 6.0 ? '#b45309' : '#0f172a' }};">
-                                    {{ number_format($annualScore, 1, ',', '.') }}
-                                </span>
-                            @else
-                                <span style="color: #94a3b8;">-</span>
-                            @endif
-                        </td>
-
-                        {{-- Nota de Recuperação (R) + Detalhe R1 / R2 --}}
-                        <td style="background-color: #f8fafc; font-family: monospace; padding: 7px 4px;">
-                            @if ($recoveryScore !== null)
-                                <strong style="font-size: 9.5pt; color: #1e40af;">
-                                    {{ number_format($recoveryScore, 1, ',', '.') }}
-                                </strong>
-                                <span class="score-sub" style="font-size: 6.5pt;">
-                                    @if ($r1 !== null && $r2 !== null)
-                                        R1:{{ number_format($r1, 1, ',', '.') }}
-                                        R2:{{ number_format($r2, 1, ',', '.') }}
-                                    @elseif ($r2 !== null)
-                                        R2:{{ number_format($r2, 1, ',', '.') }}
-                                    @endif
-                                </span>
-                            @elseif ($r1 !== null)
-                                <span style="font-size: 7.5pt; color: #b45309; font-weight: bold;">
-                                    R1: {{ number_format($r1, 1, ',', '.') }}
-                                </span>
-                                <span class="score-sub" style="font-size: 6.5pt;">Aguard. R2</span>
-                            @else
-                                <span style="color: #94a3b8;">-</span>
-                            @endif
-                        </td>
-
-                        {{-- Média Final (NF) + Conceito Final --}}
-                        <td style="background-color: #f1f5f9; font-weight: bold; padding: 7px 4px;">
-                            @if ($finalScore !== null)
-                                <span class="concept-badge"
-                                    style="color: {{ $status === 'reproved' ? '#be123c' : '#0f172a' }};">
-                                    {{ $finalConcept }}
-                                </span>
-                                <span class="score-sub"
-                                    style="font-weight: bold; color: {{ $status === 'reproved' ? '#be123c' : '#0f172a' }};">
-                                    {{ number_format($finalScore, 1, ',', '.') }}
-                                </span>
-                            @else
-                                <span style="color: #94a3b8;">-</span>
-                            @endif
+                        {{-- Conceito Final (já considerando recuperação) --}}
+                        <td style="background-color: #f8fafc; font-weight: bold;">
+                            <span class="concept-badge"
+                                style="color: {{ $status === 'reproved' ? '#be123c' : '#0f172a' }};">
+                                {{ $finalConcept }}
+                            </span>
                         </td>
 
                         {{-- Situação Final --}}
-                        <td style="background-color: #f8fafc; padding: 7px 4px;">
+                        <td style="background-color: #f8fafc;">
                             @if ($status === 'approved')
                                 <span class="badge-status badge-approved">Aprovado</span>
                             @elseif ($status === 'recovery')
@@ -715,18 +641,12 @@
         </table>
 
         <div class="legend-box">
-            <strong>Nota informativa sobre o sistema de avaliação e recuperação:</strong> Conforme estabelecido na
-            Escola Mater
-            Educatrix, as notas são atribuídas em escala de 0 a 10 e representadas pelos conceitos A (9,0 a 10), B (7,5
-            a 8,9),
-            C (6,0 a 7,4), D (4,5 a 5,9), E (3,0 a 4,4) e F (abaixo de 3,0), sendo <strong>6,0 (Conceito C)</strong> a
-            média
-            mínima para aprovação. A <strong>Nota Anual (NA)</strong> é calculada por <em>(1ºB + 2ºB + 3ºB + 4ºB×2) ÷
-                5</em>.
-            Caso o estudante não atinja média 6,0 na NA, realiza recuperação (<strong>R</strong> = <em>(R1 + R2) ÷
-                2</em> quando
-            realizadas ambas as etapas, ou <em>R = R2</em> quando realizada apenas a recuperação final), obtendo a
-            <strong>Média Final (NF)</strong> através de <em>(NA + R) ÷ 2</em>.
+            <strong>Nota informativa sobre o sistema de avaliação:</strong> Conforme estabelecido na Escola Mater
+            Educatrix, as notas são atribuídas na forma de conceito (A, B, C, D, E e F). O conceito de corte para
+            aprovação é C, o qual pode ser equiparado a uma nota entre 6,0 e 7,5 numa escala de 0 a 10. A avaliação leva
+            em conta o desempenho em avaliações escritas, eventuais trabalhos propostos pelos professores, bem como
+            aspectos qualitativos, incluindo participação em aula, realização de tarefas, comportamento, organização do
+            caderno e zelo com os materiais pedagógicos.
         </div>
     @endif
 
