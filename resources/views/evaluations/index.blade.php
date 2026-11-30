@@ -119,6 +119,7 @@
                     <option value="2" {{ request('bimester') == '2' ? 'selected' : '' }}>2º Bimestre</option>
                     <option value="3" {{ request('bimester') == '3' ? 'selected' : '' }}>3º Bimestre</option>
                     <option value="4" {{ request('bimester') == '4' ? 'selected' : '' }}>4º Bimestre</option>
+                    <option value="5" {{ request('bimester') == '5' ? 'selected' : '' }}>5º Bimestre (Recuperação)</option>
                 </select>
             </div>
 
