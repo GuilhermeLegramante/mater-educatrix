@@ -40,26 +40,63 @@
             this.openModal = false;
         }
     }">
-        <div class="mb-8">
-            <h2 class="font-classic text-2xl text-navy-900 uppercase tracking-widest">
-                {{ $evaluation->title }}</h2>
-            <p class="text-gold-500 text-xs font-bold uppercase tracking-[0.2em] mt-1">
-                {{ $classroom ? "Turma: {$classroom->name}" : 'Definição de Atividade Acadêmica' }}
-            </p>
-            <p class="text-slate-500">Disciplina: <span
-                    class="font-bold text-navy-900">{{ $evaluation->subject->name }}</span></p>
+        @php
+            $isRecovery = (int) $evaluation->bimester === 5;
+            $isR1 = $isRecovery && $evaluation->recovery_type === 'R1';
+        @endphp
+
+        <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3">
+                    <h2 class="font-classic text-2xl text-navy-900 uppercase tracking-widest">
+                        {{ $evaluation->title }}
+                    </h2>
+
+                    @if ($isRecovery)
+                        <span
+                            class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-amber-100 text-amber-800 border border-amber-200">
+                            {{ $isR1 ? 'Recuperação R1 • 1º Semestre' : 'Recuperação R2 • Final' }}
+                        </span>
+                    @endif
+                </div>
+
+                <p class="text-gold-500 text-xs font-bold uppercase tracking-[0.2em] mt-1">
+                    {{ $classroom ? "Turma: {$classroom->name}" : 'Definição de Atividade Acadêmica' }}
+                </p>
+                <p class="text-slate-500">
+                    Disciplina: <span class="font-bold text-navy-900">{{ $evaluation->subject->name }}</span>
+                </p>
+            </div>
+
+            @if ($isRecovery)
+                <div class="px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-right">
+                    <span class="block text-[9px] font-black uppercase tracking-widest text-slate-400">
+                        Base de Cálculo
+                    </span>
+                    <span class="text-xs font-bold text-navy-900">
+                        {{ $isR1 ? '(1º Bim + 2º Bim) ÷ 2' : '(1ºB + 2ºB + 3ºB + 4ºB×2) ÷ 5' }}
+                    </span>
+                </div>
+            @endif
         </div>
 
         <form action="{{ route('grades.store', [$classroom->id, $evaluation->id]) }}" method="POST"
             class="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
             @csrf
             <table class="w-full text-left">
-                {{-- 1. CABEÇALHO DA TABELA ATUALIZADO --}}
+                {{-- 1. CABEÇALHO DA TABELA --}}
                 <thead class="bg-slate-50 border-b border-slate-100">
                     <tr>
                         <th class="px-6 py-4 text-[10px] font-black uppercase text-slate-400">
-                            Aluno
+                            Aluno {{ $isRecovery ? 'em Recuperação' : '' }}
                         </th>
+
+                        @if ($isRecovery)
+                            <th class="px-4 py-4 text-[10px] font-black uppercase text-slate-400 text-center">
+                                {{ $isR1 ? 'Média Parcial (1º-2ºB)' : 'Média Anual' }}
+                            </th>
+                        @endif
+
                         <th class="px-6 py-4 text-[10px] font-black uppercase text-slate-400 text-center">
                             Pontos Obtidos (Máx: {{ $evaluation->max_score }})
                         </th>
@@ -69,25 +106,45 @@
                     </tr>
                 </thead>
 
-                {{-- 2. CORPO DA TABELA ATUALIZADO --}}
+                {{-- 2. CORPO DA TABELA --}}
                 <tbody class="divide-y divide-slate-100">
-                    @foreach ($students as $student)
+                    @forelse ($students as $student)
+                        @php
+                            $baseScore = $isRecovery
+                                ? $student->getRecoveryBaseScore(
+                                    $classroom->id,
+                                    $evaluation->subject_id,
+                                    $evaluation->recovery_type,
+                                )
+                                : null;
+                        @endphp
+
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             {{-- Coluna 1: Nome do Aluno --}}
                             <td class="px-6 py-4 font-semibold text-navy-900">
                                 {{ $student->name }}
                             </td>
 
+                            {{-- Coluna Extra (somente Recuperação): Média de Referência --}}
+                            @if ($isRecovery)
+                                <td class="px-4 py-4 text-center">
+                                    <span
+                                        class="inline-block px-2.5 py-1 rounded-lg font-mono font-bold text-xs bg-rose-50 text-rose-700 border border-rose-200">
+                                        {{ $baseScore !== null ? number_format($baseScore, 1, ',', '.') : '-' }}
+                                    </span>
+                                </td>
+                            @endif
+
                             {{-- Coluna 2: Input da Nota --}}
                             <td class="px-6 py-4">
                                 <input type="number" id="score_input_{{ $student->id }}"
                                     name="scores[{{ $student->id }}]"
                                     value="{{ $evaluation->grades->where('student_id', $student->id)->first()?->score ?? '' }}"
-                                    step="0.1" max="{{ $evaluation->max_score }}" 
+                                    step="0.1" max="{{ $evaluation->max_score }}"
                                     class="w-full bg-slate-50 border-slate-200 rounded-lg focus:ring-gold-500 focus:border-gold-500 font-bold text-center py-2 text-sm">
                             </td>
 
-                            {{-- Coluna 3: Botão Prova Adaptada COM TEXTO --}}
+                            {{-- Coluna 3: Botão Prova Adaptada --}}
                             <td class="px-4 py-4 text-center">
                                 <button type="button"
                                     @click="openAdaptedModal({{ $student->id }}, '{{ addslashes($student->name) }}')"
@@ -101,16 +158,30 @@
                                 </button>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="{{ $isRecovery ? 4 : 3 }}" class="py-12 text-center">
+                                <p class="text-slate-500 font-bold text-sm">
+                                    Nenhum aluno em recuperação nesta disciplina.
+                                </p>
+                                <p class="text-slate-400 text-xs mt-1">
+                                    Todos os estudantes atingiram a média mínima necessária
+                                    ({{ $isR1 ? '1º Semestre' : 'Nota Final Anual' }}).
+                                </p>
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
 
-            <div class="p-6 bg-slate-50 flex justify-end">
-                <button type="submit"
-                    class="bg-gold-500 text-navy-950 px-8 py-3 rounded-xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-transform shadow-lg shadow-gold-500/20 cursor-pointer">
-                    Salvar Notas
-                </button>
-            </div>
+            @if ($students->isNotEmpty())
+                <div class="p-6 bg-slate-50 flex justify-end">
+                    <button type="submit"
+                        class="bg-gold-500 text-navy-950 px-8 py-3 rounded-xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-transform shadow-lg shadow-gold-500/20 cursor-pointer">
+                        Salvar Notas
+                    </button>
+                </div>
+            @endif
         </form>
 
         {{-- MODAL DE CÁLCULO DE PROVA ADAPTADA --}}

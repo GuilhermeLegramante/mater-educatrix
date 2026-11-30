@@ -35,8 +35,18 @@ class GradeController extends Controller
      */
     public function create(Classroom $classroom, Evaluation $evaluation)
     {
-        // Carrega os alunos da turma para listar no formulário de notas
         $students = $classroom->students->sortBy('name');
+
+        // Se for 5º Bimestre (Recuperação), filtra apenas os alunos em recuperação na disciplina
+        if ((int) $evaluation->bimester === 5) {
+            $students = $students->filter(function ($student) use ($classroom, $evaluation) {
+                return $student->isEligibleForRecovery(
+                    $classroom->id,
+                    $evaluation->subject_id,
+                    $evaluation->recovery_type
+                );
+            })->values();
+        }
 
         return view('grades.create', compact('classroom', 'evaluation', 'students'));
     }
@@ -63,6 +73,20 @@ class GradeController extends Controller
             return $value !== null && $value !== '';
         });
 
+        // Se for recuperação (5º bimestre), descarta qualquer ID que não esteja em recuperação
+        if ((int) $evaluation->bimester === 5) {
+            $eligibleIds = $classroom->students
+                ->filter(fn($student) => $student->isEligibleForRecovery(
+                    $classroom->id,
+                    $evaluation->subject_id,
+                    $evaluation->recovery_type
+                ))
+                ->pluck('id')
+                ->all();
+
+            $scores = array_intersect_key($scores, array_flip($eligibleIds));
+        }
+
         // Valida apenas os scores preenchidos
         $request->merge(['scores' => $scores]);
 
@@ -71,7 +95,6 @@ class GradeController extends Controller
             'scores.*' => 'numeric|between:0,' . $evaluation->max_score,
         ]);
 
-        // Se nenhum campo foi preenchido, você pode optar por retornar um aviso ou salvar vazio
         $this->academicService->saveGrades($evaluation->id, $scores);
 
         return redirect()->route('evaluations.show', $evaluation->id)

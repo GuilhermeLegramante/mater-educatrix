@@ -366,4 +366,62 @@ class Student extends Model
 
         return ['status' => 'approved', 'count' => 0];
     }
+
+    /**
+     * Calcula a média parcial dos 2 primeiros bimestres (1º Semestre - base para R1).
+     * Fórmula: (B1 + B2) / 2
+     */
+    public function getFirstSemesterScore(int $classroomId, int $subjectId): ?float
+    {
+        $b1 = $this->getBimesterScore($classroomId, $subjectId, 1);
+        $b2 = $this->getBimesterScore($classroomId, $subjectId, 2);
+
+        if ($b1 === null && $b2 === null) {
+            return null;
+        }
+
+        $score1 = $b1 ?? 0.0;
+        $score2 = $b2 ?? 0.0;
+
+        return round(($score1 + $score2) / 2, 1);
+    }
+
+    /**
+     * Verifica se o aluno está em recuperação R1 (Meio do Ano - 1º e 2º Bimestres).
+     */
+    public function isInRecoveryR1(int $classroomId, int $subjectId, float $passingGrade = 6.0): ?bool
+    {
+        $partialScore = $this->getFirstSemesterScore($classroomId, $subjectId);
+
+        if ($partialScore === null) {
+            return null;
+        }
+
+        return $partialScore < $passingGrade;
+    }
+
+    /**
+     * Retorna a média base da recuperação conforme o tipo ('R1' ou 'R2').
+     */
+    public function getRecoveryBaseScore(int $classroomId, int $subjectId, ?string $recoveryType): ?float
+    {
+        if ($recoveryType === 'R1') {
+            return $this->getFirstSemesterScore($classroomId, $subjectId);
+        }
+
+        return $this->getFinalScore($classroomId, $subjectId);
+    }
+
+    /**
+     * Verifica se o aluno está elegível para lançamento de nota na recuperação ('R1' ou 'R2').
+     */
+    public function isEligibleForRecovery(int $classroomId, int $subjectId, ?string $recoveryType, float $passingGrade = 6.0): bool
+    {
+        if ($recoveryType === 'R1') {
+            return $this->isInRecoveryR1($classroomId, $subjectId, $passingGrade) === true;
+        }
+
+        // Padrão / R2: verifica a nota final anual
+        return $this->isInRecovery($classroomId, $subjectId, $passingGrade) === true;
+    }
 }
