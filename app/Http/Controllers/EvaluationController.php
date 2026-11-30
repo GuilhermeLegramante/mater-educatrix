@@ -111,21 +111,30 @@ class EvaluationController extends Controller
     {
         // 1. Validação dos dados
         $validated = $request->validate([
-            'classroom_id' => 'required|exists:classrooms,id',
-            'subject_id'   => 'required|exists:subjects,id',
-            'title'        => 'required|string|max:255',
-            'bimester'     => 'required|integer|between:1,4',
-            'max_score'    => 'required|integer|min:1',
-            'weight'       => 'required|numeric|between:1,10',
+            'classroom_id'  => 'required|exists:classrooms,id',
+            'subject_id'    => 'required|exists:subjects,id',
+            'title'         => 'required|string|max:255',
+            'bimester'      => 'required|integer|between:1,5',
+            'recovery_type' => 'nullable|required_if:bimester,5|in:R1,R2',
+            'max_score'     => 'required|integer|min:1',
+            'weight'        => 'required|numeric|between:1,10',
+        ], [
+            'recovery_type.required_if' => 'Selecione se a recuperação é R1 (Meio do Ano) ou R2 (Final).',
         ]);
 
-        // 2. Criação da Avaliação
+        // 2. Regra de negócio: 5º Bimestre sempre tem peso 10; demais bimestres limpam recovery_type
+        if ((int) $validated['bimester'] === 5) {
+            $validated['weight'] = 5;
+        } else {
+            $validated['recovery_type'] = null;
+        }
+
+        // 3. Criação da Avaliação
         $evaluation = Evaluation::create($validated);
 
-        // 3. Redirecionamento Estratégico
-        // Enviamos o professor direto para a planilha de notas da turma/avaliação recém-criada
+        // 4. Redirecionamento Estratégico
         return redirect()->route('grades.create', [
-            'classroom' => $evaluation->classroom_id,
+            'classroom'  => $evaluation->classroom_id,
             'evaluation' => $evaluation->id
         ])->with('success', 'Avaliação criada com sucesso! Agora, lance os scores dos alunos.');
     }
@@ -171,18 +180,24 @@ class EvaluationController extends Controller
             }
         }
 
-        // Validação dos dados informados
         $validated = $request->validate([
-            'classroom_id' => 'required|exists:classrooms,id',
-            'subject_id'   => 'required|exists:subjects,id',
-            'title'        => 'required|string|max:255',
-            'bimester'     => 'required|integer|between:1,4',
-            'max_score'    => 'required|integer|min:1',
-            'weight'       => 'required|numeric|between:1,10',
-
+            'classroom_id'  => 'required|exists:classrooms,id',
+            'subject_id'    => 'required|exists:subjects,id',
+            'title'         => 'required|string|max:255',
+            'bimester'      => 'required|integer|between:1,5',
+            'recovery_type' => 'nullable|required_if:bimester,5|in:R1,R2',
+            'max_score'     => 'required|integer|min:1',
+            'weight'        => 'required|numeric|between:1,10',
+        ], [
+            'recovery_type.required_if' => 'Selecione se a recuperação é R1 (Meio do Ano) ou R2 (Final).',
         ]);
 
-        // Atualização do registro
+        if ((int) $validated['bimester'] === 5) {
+            $validated['weight'] = 5;
+        } else {
+            $validated['recovery_type'] = null;
+        }
+
         $evaluation->update($validated);
 
         return redirect()->route('evaluations.index')

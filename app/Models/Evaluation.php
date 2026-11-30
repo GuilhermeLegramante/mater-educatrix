@@ -21,6 +21,7 @@ class Evaluation extends Model
         'bimester',
         'applied_at',
         'max_score',
+        'recovery_type',
     ];
 
     protected $casts = [

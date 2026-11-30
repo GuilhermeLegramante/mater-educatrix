@@ -69,21 +69,18 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {{-- Bimestre --}}
                     <div class="space-y-2">
                         <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Bimestre</label>
-                        <select name="bimester" required
+                        <select name="bimester" id="bimester-select" required
                             class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900 text-center">
 
                             @php
                                 $settings = \App\Models\SchoolSetting::first();
-
-                                // Define o bimestre selecionado: dá prioridade ao valor vindo da requisição/old,
-                                // depois à variável $selectedBimester, ou pega o ativo da model SchoolSetting (com fallback para 1)
                                 $currentBimester = old(
                                     'bimester',
                                     $selectedBimester ?? ($settings?->active_bimester ?? 1),
                                 );
-
                             @endphp
 
                             @foreach (range(1, 4) as $bimester)
@@ -91,26 +88,90 @@
                                     {{ $bimester }}º Bimestre
                                 </option>
                             @endforeach
+                            <option value="5" @selected($currentBimester == 5)>
+                                5º Bimestre (Recuperação)
+                            </option>
                         </select>
                     </div>
 
+                    {{-- Peso --}}
                     <div class="space-y-2">
-                        <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Peso (1 a
-                            10)</label>
-                        <input type="number" name="weight" step="0.1" min="1" max="10"
+                        <label
+                            class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1 flex items-center gap-1.5">
+                            <span>Peso (1 a 10)</span>
+                            <span id="weight-lock-badge"
+                                class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[8px] font-black uppercase">
+                                Fixo
+                            </span>
+                        </label>
+                        <input type="number" name="weight" id="weight-input" step="0.1" min="1" max="10"
                             value="{{ old('weight', '1.0') }}" required
                             class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900 text-center">
-                        <p class="text-[9px] text-slate-400 font-bold ml-1">Defina a relevância desta avaliação na média (de
-                            1,0 a 10,0).</p>
+                        <p id="weight-helper" class="text-[9px] text-slate-400 font-bold ml-1">
+                            Defina a relevância desta avaliação na média (de 1,0 a 10,0).
+                        </p>
                     </div>
 
+                    {{-- Pontuação Máxima --}}
                     <div class="space-y-2">
                         <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Pontuação
-                            Máxima
-                            (Score)</label>
+                            Máxima (Score)</label>
                         <input type="number" name="max_score" value="{{ old('max_score', '100') }}" required
                             class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900 text-center">
                     </div>
+                </div>
+
+                {{-- BLOCO CONDICIONAL: TIPO DE RECUPERAÇÃO (R1 / R2) --}}
+                <div id="recovery-container"
+                    class="{{ $currentBimester == 5 ? '' : 'hidden' }} p-6 rounded-2xl bg-amber-50/70 border-2 border-amber-200/80 space-y-4 transition-all">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-black uppercase tracking-widest text-amber-800 block">
+                                Etapa de Recuperação (5º Bimestre)
+                            </span>
+                            <p class="text-xs text-slate-600 font-medium mt-0.5">
+                                Selecione qual avaliação de recuperação será aplicada (peso fixo em 10,0).
+                            </p>
+                        </div>
+                        <span
+                            class="px-3 py-1 rounded-xl bg-navy-900 text-gold-500 text-[10px] font-black uppercase tracking-widest">
+                            Peso 10
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {{-- Opção R1 --}}
+                        <label
+                            class="relative flex items-center gap-4 p-4 rounded-2xl bg-white border-2 border-slate-200 cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-navy-900 has-[:checked]:bg-navy-900/5">
+                            <input type="radio" name="recovery_type" value="R1" id="recovery-r1"
+                                {{ old('recovery_type') === 'R1' ? 'checked' : '' }}
+                                class="w-4 h-4 text-navy-900 focus:ring-gold-500">
+                            <div>
+                                <span class="block font-black text-navy-900 text-sm">R1 • Meio do Ano</span>
+                                <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                                    Recuperação do 1º Semestre
+                                </span>
+                            </div>
+                        </label>
+
+                        {{-- Opção R2 --}}
+                        <label
+                            class="relative flex items-center gap-4 p-4 rounded-2xl bg-white border-2 border-slate-200 cursor-pointer hover:border-gold-500 transition-all has-[:checked]:border-navy-900 has-[:checked]:bg-navy-900/5">
+                            <input type="radio" name="recovery_type" value="R2" id="recovery-r2"
+                                {{ old('recovery_type') === 'R2' ? 'checked' : '' }}
+                                class="w-4 h-4 text-navy-900 focus:ring-gold-500">
+                            <div>
+                                <span class="block font-black text-navy-900 text-sm">R2 • Final</span>
+                                <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                                    Recuperação Anual / Final
+                                </span>
+                            </div>
+                        </label>
+                    </div>
+
+                    @error('recovery_type')
+                        <p class="text-xs font-bold text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="pt-6">
@@ -130,4 +191,73 @@
             </form>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bimesterSelect = document.getElementById('bimester-select');
+            const weightInput = document.getElementById('weight-input');
+            const weightLockBadge = document.getElementById('weight-lock-badge');
+            const weightHelper = document.getElementById('weight-helper');
+            const recoveryContainer = document.getElementById('recovery-container');
+            const recoveryRadios = document.querySelectorAll('input[name="recovery_type"]');
+            const titleInput = document.querySelector('input[name="title"]');
+
+            let previousWeight = weightInput.value !== '5' && weightInput.value !== '5.0' ?
+                weightInput.value :
+                '1.0';
+
+            function handleBimesterChange() {
+                const isRecovery = bimesterSelect.value === '5';
+
+                if (isRecovery) {
+                    if (weightInput.value !== '5' && weightInput.value !== '5.0') {
+                        previousWeight = weightInput.value;
+                    }
+
+                    // Seta peso 5 e trava edição
+                    weightInput.value = '5.0';
+                    weightInput.readOnly = true;
+                    weightInput.classList.remove('bg-slate-50', 'text-navy-900');
+                    weightInput.classList.add('bg-slate-200/70', 'text-slate-500', 'cursor-not-allowed');
+                    weightLockBadge.classList.remove('hidden');
+                    weightHelper.textContent = 'Avaliações de recuperação possuem peso fixo 5,0.';
+
+                    // Exibe seleção R1 / R2 e torna obrigatória
+                    recoveryContainer.classList.remove('hidden');
+                    recoveryRadios.forEach(radio => radio.required = true);
+                } else {
+                    // Restaura peso editável
+                    weightInput.value = previousWeight;
+                    weightInput.readOnly = false;
+                    weightInput.classList.add('bg-slate-50', 'text-navy-900');
+                    weightInput.classList.remove('bg-slate-200/70', 'text-slate-500', 'cursor-not-allowed');
+                    weightLockBadge.classList.add('hidden');
+                    weightHelper.textContent = 'Defina a relevância desta avaliação na média (de 1,0 a 10,0).';
+
+                    // Oculta seleção R1 / R2
+                    recoveryContainer.classList.add('hidden');
+                    recoveryRadios.forEach(radio => {
+                        radio.required = false;
+                        radio.checked = false;
+                    });
+                }
+            }
+
+            // Sugere título automático ao clicar em R1 ou R2 se o campo estiver vazio ou com sugestão anterior
+            recoveryRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const autoTitles = ['', 'Recuperação R1 (Meio do Ano)',
+                        'Recuperação R2 (Final)'];
+                    if (autoTitles.includes(titleInput.value.trim())) {
+                        titleInput.value = this.value === 'R1' ?
+                            'Recuperação R1 (Meio do Ano)' :
+                            'Recuperação R2 (Final)';
+                    }
+                });
+            });
+
+            bimesterSelect.addEventListener('change', handleBimesterChange);
+            handleBimesterChange(); // Executa no carregamento para respeitar old()
+        });
+    </script>
 @endsection
