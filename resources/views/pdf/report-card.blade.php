@@ -577,17 +577,17 @@
                     </th>
                 </tr>
                 <tr>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">Conc</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">Flt</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
 
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">Conc</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">Flt</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
 
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">Conc</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">Flt</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
 
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">Conc</th>
-                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">Flt</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7pt; padding: 4px 0; background-color: #334155;">F</th>
                 </tr>
             </thead>
             <tbody>
