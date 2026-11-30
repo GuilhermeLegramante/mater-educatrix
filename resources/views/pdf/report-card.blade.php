@@ -15,7 +15,7 @@
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             color: #0f172a;
             background-color: #ffffff;
-            font-size: 11pt;
+            font-size: 8pt;
             line-height: 1.4;
 
             /* CRUCIAL: Abre espaço no topo de TODAS as páginas para o cabeçalho fixo não soterrar o texto */
