@@ -79,7 +79,7 @@
                             {{ $student->name }}
                         </h1>
 
-                        <div class="flex flex-wrap gap-2 mt-2">
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
                             <span
                                 class="px-3 py-1 rounded-xl bg-slate-100 text-slate-600 text-[10px] font-black uppercase tracking-widest">
                                 Matrícula: {{ $student->registration_number }}
@@ -89,6 +89,31 @@
                                 class="px-3 py-1 rounded-xl bg-gold-500/10 text-gold-600 text-[10px] font-black uppercase tracking-widest border border-gold-500/20">
                                 {{ $activeClassroom->name }} • {{ $activeClassroom->year }}
                             </span>
+
+                            @php
+                                $overallStatus = $student->getOverallAcademicStatus($activeClassroom->id, $subjects);
+                            @endphp
+
+                            @if ($overallStatus['status'] === 'approved')
+                                <span
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-widest border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Aprovado
+                                </span>
+                            @elseif ($overallStatus['status'] === 'recovery')
+                                <span
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 text-rose-700 text-[10px] font-black uppercase tracking-widest border border-rose-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                                    Em Recuperação ({{ $overallStatus['count'] }}
+                                    {{ $overallStatus['count'] === 1 ? 'disciplina' : 'disciplinas' }})
+                                </span>
+                            @else
+                                <span
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-100 text-slate-500 text-[10px] font-black uppercase tracking-widest border border-slate-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    Ano Letivo em Andamento
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -172,33 +197,47 @@
                             $score = $student->getFormattedBimesterScore($activeClassroom->id, $subject->id, $bimester);
                             $concept = $student->getConsolidatedConcept($activeClassroom->id, $subject->id, $bimester);
                             $activeSubject = request('subject') == $subject->id;
+                            $inRecovery = $student->isInRecovery($activeClassroom->id, $subject->id);
+                            $finalScore = $student->getFormattedFinalScore($activeClassroom->id, $subject->id);
                         @endphp
 
                         <a href="{{ route('students.show', [$student, 'bimester' => $bimester, 'subject' => $subject->id]) }}"
                             class="block">
                             <div
                                 class="bg-white p-4 rounded-2xl border shadow-sm flex justify-between items-center group transition-all
-                                {{ $activeSubject ? 'border-gold-500 ring-2 ring-gold-100' : 'border-slate-100 hover:border-gold-500' }}">
-                                <div>
+            {{ $activeSubject ? 'border-gold-500 ring-2 ring-gold-100' : 'border-slate-100 hover:border-gold-500' }}">
+                                <div class="space-y-1">
                                     <span
                                         class="block font-black text-navy-900 text-[11px] uppercase tracking-tight group-hover:text-gold-500 transition-colors">
                                         {{ $subject->name }}
                                     </span>
 
-                                    <div class="flex items-center gap-2 mt-0.5">
+                                    <div class="flex items-center gap-2">
                                         <span class="text-[9px] text-slate-400 font-bold uppercase">
-                                            Média Bimestral
+                                            {{ $bimester }}º Bim:
                                         </span>
                                         <span
                                             class="text-[10px] font-mono font-bold text-navy-900 bg-slate-100 px-1.5 py-0.5 rounded-md">
                                             {{ $score }}
                                         </span>
                                     </div>
+
+                                    @if ($inRecovery === true)
+                                        <span
+                                            class="inline-block px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                                            Recuperação • Final {{ $finalScore }}
+                                        </span>
+                                    @elseif ($inRecovery === false)
+                                        <span
+                                            class="inline-block px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Aprovado • Final {{ $finalScore }}
+                                        </span>
+                                    @endif
                                 </div>
 
                                 <div
-                                    class="w-10 h-10 rounded-xl flex items-center justify-center font-black shadow-sm group-hover:scale-110 transition-transform
-                                    {{ $concept == 'A' ? 'bg-navy-900 text-gold-500' : 'bg-slate-100 text-slate-600' }}">
+                                    class="w-10 h-10 rounded-xl flex items-center justify-center font-black shadow-sm group-hover:scale-110 transition-transform shrink-0
+                {{ $concept == 'A' ? 'bg-navy-900 text-gold-500' : 'bg-slate-100 text-slate-600' }}">
                                     {{ $concept }}
                                 </div>
                             </div>
@@ -210,21 +249,25 @@
                 <div class="lg:col-span-3 space-y-8">
 
                     {{-- BLOCO: AVALIAÇÕES DO BIMESTRE --}}
+                    {{-- BLOCO: CONSOLIDADO ANUAL (4 BIMESTRES + MÉDIA FINAL) --}}
                     <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden backdrop-blur-sm">
 
                         {{-- Header do Card --}}
-                        <div class="px-8 py-5 border-b border-slate-100 flex justify-between items-center">
+                        <div
+                            class="px-8 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                             <div>
                                 <h3 class="font-classic text-xl text-navy-900">
-                                    Avaliações do Bimestre
+                                    Consolidado Anual por Disciplina
                                 </h3>
                                 <p class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">
-                                    Desempenho quantitativo
+                                    Cálculo: (1ºB + 2ºB + 3ºB + 4ºB×2) ÷ 5 • Média mínima: 6,0
                                 </p>
                             </div>
-                            <button type="button" onclick="toggleGradesCard()"
-                                class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-all cursor-pointer">
-                                <svg id="grades-icon" class="w-5 h-5 text-slate-600 transition-transform" fill="none"
+
+                            <button type="button" onclick="toggleAnnualCard()"
+                                class="self-end sm:self-auto w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-all cursor-pointer"
+                                title="Expandir/Recolher Consolidado">
+                                <svg id="annual-icon" class="w-5 h-5 text-slate-600 transition-transform" fill="none"
                                     stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M19 9l-7 7-7-7" />
@@ -232,56 +275,112 @@
                             </button>
                         </div>
 
-                        {{-- Tabela de Notas --}}
-                        <div id="grades-body" class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-slate-50 text-slate-400 text-[9px] uppercase font-black">
+                        {{-- Tabela Consolidada --}}
+                        <div id="annual-body" class="overflow-x-auto">
+                            <table class="w-full min-w-[680px] text-left border-collapse">
+                                <thead class="bg-slate-50 text-slate-400 text-[9px] uppercase font-black tracking-wider">
                                     <tr>
-                                        <th class="px-8 py-4">Avaliação / Disciplina</th>
-                                        <th class="px-8 py-4 text-center">Score</th>
-                                        <th class="px-8 py-4 text-center">Aproveitamento</th>
-                                        <th class="px-8 py-4 text-center">Conceito</th>
+                                        <th class="px-8 py-4">Disciplina</th>
+                                        <th class="px-4 py-4 text-center">1º Bim</th>
+                                        <th class="px-4 py-4 text-center">2º Bim</th>
+                                        <th class="px-4 py-4 text-center">3º Bim</th>
+                                        <th class="px-4 py-4 text-center">
+                                            4º Bim <span class="text-gold-600">(×2)</span>
+                                        </th>
+                                        <th class="px-4 py-4 text-center">Média Final</th>
+                                        <th class="px-8 py-4 text-right">Situação</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-50">
-                                    @forelse ($grades as $grade)
+                                    @forelse ($subjects as $subject)
                                         @php
-                                            $perc = ($grade->score / $grade->evaluation->max_score) * 100;
+                                            $isSelected = request('subject') == $subject->id;
+                                            $b1 = $student->getBimesterScore($activeClassroom->id, $subject->id, 1);
+                                            $b2 = $student->getBimesterScore($activeClassroom->id, $subject->id, 2);
+                                            $b3 = $student->getBimesterScore($activeClassroom->id, $subject->id, 3);
+                                            $b4 = $student->getBimesterScore($activeClassroom->id, $subject->id, 4);
+
+                                            $finalFormatted = $student->getFormattedFinalScore(
+                                                $activeClassroom->id,
+                                                $subject->id,
+                                            );
+                                            $inRecovery = $student->isInRecovery($activeClassroom->id, $subject->id);
                                         @endphp
-                                        <tr class="hover:bg-slate-50/40 transition-colors">
+
+                                        <tr
+                                            class="transition-colors {{ $isSelected ? 'bg-gold-500/[0.06]' : 'hover:bg-slate-50/60' }}">
+                                            {{-- Disciplina --}}
                                             <td class="px-8 py-4">
-                                                <span class="font-bold text-navy-900 text-sm block">
-                                                    {{ $grade->evaluation->title }}
-                                                </span>
-                                                <span
-                                                    class="text-[10px] text-gold-600 font-bold uppercase tracking-widest">
-                                                    {{ $grade->evaluation->subject->name }}
-                                                </span>
+                                                <a href="{{ route('students.show', [$student, 'bimester' => $bimester, 'subject' => $subject->id]) }}"
+                                                    class="font-bold text-navy-900 text-xs uppercase tracking-tight hover:text-gold-600 transition-colors">
+                                                    {{ $subject->name }}
+                                                </a>
                                             </td>
-                                            <td class="px-8 py-4 text-center font-mono text-xs text-slate-600">
-                                                <span class="font-bold text-navy-900">
-                                                    {{ $grade->score }}
-                                                </span>
-                                                <span class="text-slate-300 mx-1">de</span>
-                                                {{ $grade->evaluation->max_score }}
+
+                                            {{-- 1º ao 3º Bimestre --}}
+                                            @foreach ([$b1, $b2, $b3] as $idx => $bScore)
+                                                <td class="px-4 py-4 text-center font-mono text-xs">
+                                                    @if ($bScore !== null)
+                                                        <span
+                                                            class="px-2 py-1 rounded-lg font-bold {{ $bScore < 6.0 ? 'text-rose-600 bg-rose-50/70' : 'text-navy-900' }} {{ $bimester == $idx + 1 ? 'ring-1 ring-gold-400' : '' }}">
+                                                            {{ number_format($bScore, 1, ',', '.') }}
+                                                        </span>
+                                                    @else
+                                                        <span class="text-slate-300">-</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+
+                                            {{-- 4º Bimestre (Peso 2) --}}
+                                            <td class="px-4 py-4 text-center font-mono text-xs">
+                                                @if ($b4 !== null)
+                                                    <span
+                                                        class="px-2 py-1 rounded-lg font-bold {{ $b4 < 6.0 ? 'text-rose-600 bg-rose-50/70' : 'text-navy-900 bg-gold-500/10' }} {{ $bimester == 4 ? 'ring-1 ring-gold-400' : '' }}">
+                                                        {{ number_format($b4, 1, ',', '.') }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-slate-300">-</span>
+                                                @endif
                                             </td>
-                                            <td class="px-8 py-4 text-center">
-                                                <span
-                                                    class="text-[11px] font-black {{ $perc >= 60 ? 'text-green-600' : 'text-red-500' }}">
-                                                    {{ number_format($perc, 0) }}%
-                                                </span>
+
+                                            {{-- Média Final Ponderada --}}
+                                            <td class="px-4 py-4 text-center font-mono text-xs">
+                                                @if ($inRecovery !== null)
+                                                    <span
+                                                        class="inline-block px-2.5 py-1 rounded-lg font-black {{ $inRecovery ? 'bg-rose-100 text-rose-800' : 'bg-navy-900 text-gold-400' }}">
+                                                        {{ $finalFormatted }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-slate-300 font-bold">-</span>
+                                                @endif
                                             </td>
-                                            <td class="px-8 py-4 text-center">
-                                                <span
-                                                    class="inline-block w-8 py-1 rounded bg-slate-100 text-slate-800 font-black text-[10px]">
-                                                    {{ $student->calculateEvaluationConcept($perc) }}
-                                                </span>
+
+                                            {{-- Situação --}}
+                                            <td class="px-8 py-4 text-right whitespace-nowrap">
+                                                @if ($inRecovery === true)
+                                                    <span
+                                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                        Em Recuperação
+                                                    </span>
+                                                @elseif ($inRecovery === false)
+                                                    <span
+                                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        Aprovado
+                                                    </span>
+                                                @else
+                                                    <span
+                                                        class="inline-flex items-center px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-400">
+                                                        Pendente
+                                                    </span>
+                                                @endif
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="4" class="py-12 text-center text-slate-400 italic">
-                                                Nenhuma avaliação encontrada.
+                                            <td colspan="7" class="py-10 text-center text-slate-400 italic text-xs">
+                                                Nenhuma disciplina vinculada a esta turma.
                                             </td>
                                         </tr>
                                     @endforelse
@@ -673,5 +772,14 @@
                 openOccurrenceModal();
             });
         @endif
+
+        function toggleAnnualCard() {
+            const body = document.getElementById('annual-body');
+            const icon = document.getElementById('annual-icon');
+            if (body && icon) {
+                body.classList.toggle('hidden');
+                icon.classList.toggle('rotate-180');
+            }
+        }
     </script>
 @endsection
