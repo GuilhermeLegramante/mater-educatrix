@@ -568,17 +568,17 @@
                     </th>
                 </tr>
                 <tr>
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">F</th>
 
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">F</th>
 
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">F</th>
 
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">Cnc</th>
-                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">Faltas</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #1e293b;">C</th>
+                    <th style="font-size: 7.5pt; padding: 5px 0; background-color: #334155;">F</th>
                 </tr>
             </thead>
             <tbody>
