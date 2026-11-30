@@ -288,18 +288,57 @@ class Student extends Model
     }
 
     /**
-     * Calcula a média final ponderada dos 4 bimestres em uma disciplina.
-     * Fórmula: (B1 + B2 + B3 + (B4 * 2)) / 5
-     * Retorna null caso algum dos 4 bimestres ainda não tenha nota lançada.
+     * Busca a nota normalizada (0 a 10) de uma avaliação de recuperação específica ('R1' ou 'R2')
+     * no 5º bimestre. Retorna null se o aluno não tiver nota lançada nela.
      */
-    public function getFinalScore(int $classroomId, int $subjectId): ?float
+    public function getRecoveryExamScore(int $classroomId, int $subjectId, string $recoveryType): ?float
+    {
+        $grades = $this->grades()
+            ->whereHas('evaluation', function ($q) use ($classroomId, $subjectId, $recoveryType) {
+                $q->where('classroom_id', $classroomId)
+                    ->where('subject_id', $subjectId)
+                    ->where('bimester', 5)
+                    ->where('recovery_type', $recoveryType);
+            })
+            ->with('evaluation')
+            ->get();
+
+        if ($grades->isEmpty()) {
+            return null;
+        }
+
+        $totalWeightedScore = 0;
+        $totalWeight = 0;
+
+        foreach ($grades as $grade) {
+            $maxScore = $grade->evaluation->max_score;
+            $weight = $grade->evaluation->weight ?: 1;
+
+            if ($maxScore > 0) {
+                $normalizedScore = ($grade->score / $maxScore) * 10;
+                $totalWeightedScore += $normalizedScore * $weight;
+                $totalWeight += $weight;
+            }
+        }
+
+        if ($totalWeight == 0) {
+            return null;
+        }
+
+        return round($totalWeightedScore / $totalWeight, 1);
+    }
+
+    /**
+     * Calcula a Nota Anual (NA) dos 4 bimestres antes da recuperação.
+     * Fórmula: (B1 + B2 + B3 + (2 * B4)) / 5
+     */
+    public function getAnnualScore(int $classroomId, int $subjectId): ?float
     {
         $scores = [];
 
         for ($bimester = 1; $bimester <= 4; $bimester++) {
             $score = $this->getBimesterScore($classroomId, $subjectId, $bimester);
 
-            // Se algum bimestre ainda não possui nota, não fecha a média anual
             if ($score === null) {
                 return null;
             }
@@ -307,13 +346,75 @@ class Student extends Model
             $scores[$bimester] = $score;
         }
 
-        $weightedSum = $scores[1] + $scores[2] + $scores[3] + ($scores[4] * 2);
+        $weightedSum = $scores[1] + $scores[2] + $scores[3] + (2 * $scores[4]);
 
         return round($weightedSum / 5, 1);
     }
 
     /**
-     * Retorna a nota final formatada (ex: "7,4") ou um valor padrão.
+     * Retorna a Nota Anual (NA) formatada.
+     */
+    public function getFormattedAnnualScore(int $classroomId, int $subjectId, string $default = '-'): string
+    {
+        $annualScore = $this->getAnnualScore($classroomId, $subjectId);
+
+        return $annualScore !== null ? number_format($annualScore, 1, ',', '.') : $default;
+    }
+
+    /**
+     * Calcula a nota R de recuperação conforme a regra:
+     * - Se fez R1 e R2: R = (R1 + R2) / 2
+     * - Se fez apenas R2: R = R2
+     * - Se fez apenas R1 e ainda não fez R2: retorna null (aguardando R2)
+     */
+    public function getRecoveryScore(int $classroomId, int $subjectId): ?float
+    {
+        $r1 = $this->getRecoveryExamScore($classroomId, $subjectId, 'R1');
+        $r2 = $this->getRecoveryExamScore($classroomId, $subjectId, 'R2');
+
+        if ($r1 !== null && $r2 !== null) {
+            return round(($r1 + $r2) / 2, 1);
+        }
+
+        if ($r1 === null && $r2 !== null) {
+            return $r2;
+        }
+
+        return null;
+    }
+
+    /**
+     * Calcula a Nota Final (NF) já considerando a recuperação quando aplicável:
+     * - Se NA >= 6.0: NF = NA (Aprovado direto)
+     * - Se NA < 6.0 e possui R: NF = (NA + R) / 2
+     * - Se NA < 6.0 e ainda não possui R: retorna a própria NA (ainda em recuperação)
+     */
+    public function getFinalScore(int $classroomId, int $subjectId, float $passingGrade = 6.0): ?float
+    {
+        $annualScore = $this->getAnnualScore($classroomId, $subjectId);
+
+        if ($annualScore === null) {
+            return null;
+        }
+
+        // Passou direto sem precisar de recuperação
+        if ($annualScore >= $passingGrade) {
+            return $annualScore;
+        }
+
+        // Ficou de recuperação: verifica se já possui nota R fechada
+        $recoveryScore = $this->getRecoveryScore($classroomId, $subjectId);
+
+        if ($recoveryScore !== null) {
+            return round(($annualScore + $recoveryScore) / 2, 1);
+        }
+
+        // Ainda não fez R2: retorna a Nota Anual atual
+        return $annualScore;
+    }
+
+    /**
+     * Retorna a Nota Final (NF) formatada.
      */
     public function getFormattedFinalScore(int $classroomId, int $subjectId, string $default = '-'): string
     {
@@ -323,37 +424,75 @@ class Student extends Model
     }
 
     /**
-     * Verifica se o aluno está em recuperação na disciplina.
-     * Retorna null se a nota final ainda não puder ser calculada (bimestres pendentes).
+     * Retorna a situação detalhada da disciplina considerando NA, R e NF:
+     * - 'pending'   : Bimestres 1 a 4 ainda não fechados
+     * - 'approved'  : Aprovado direto (NA >= 6) ou aprovado pós-recuperação (NF >= 6)
+     * - 'recovery'  : NA < 6 e ainda não possui nota R fechada (aguardando R2)
+     * - 'reproved'  : Fez recuperação, mas NF < 6
+     */
+    public function getSubjectAcademicStatus(int $classroomId, int $subjectId, float $passingGrade = 6.0): string
+    {
+        $annualScore = $this->getAnnualScore($classroomId, $subjectId);
+
+        if ($annualScore === null) {
+            return 'pending';
+        }
+
+        if ($annualScore >= $passingGrade) {
+            return 'approved';
+        }
+
+        $recoveryScore = $this->getRecoveryScore($classroomId, $subjectId);
+
+        if ($recoveryScore === null) {
+            return 'recovery';
+        }
+
+        $finalScore = round(($annualScore + $recoveryScore) / 2, 1);
+
+        return $finalScore >= $passingGrade ? 'approved' : 'reproved';
+    }
+
+    /**
+     * Compatibilidade com as telas anteriores:
+     * Retorna true se o aluno não está aprovado na disciplina ('recovery' ou 'reproved'),
+     * false se está 'approved' e null se está 'pending'.
      */
     public function isInRecovery(int $classroomId, int $subjectId, float $passingGrade = 6.0): ?bool
     {
-        $finalScore = $this->getFinalScore($classroomId, $subjectId);
+        $status = $this->getSubjectAcademicStatus($classroomId, $subjectId, $passingGrade);
 
-        if ($finalScore === null) {
-            return null;
-        }
-
-        return $finalScore < $passingGrade;
+        return match ($status) {
+            'pending'  => null,
+            'approved' => false,
+            default    => true,
+        };
     }
 
     /**
      * Retorna a situação geral do aluno na turma considerando todas as disciplinas.
-     * Possíveis retornos: 'pending', 'approved', 'recovery'
+     * Possíveis retornos: 'pending', 'approved', 'recovery', 'reproved'
      */
     public function getOverallAcademicStatus(int $classroomId, $subjects, float $passingGrade = 6.0): array
     {
         $recoveryCount = 0;
+        $reprovedCount = 0;
         $hasPending = false;
 
         foreach ($subjects as $subject) {
-            $inRecovery = $this->isInRecovery($classroomId, $subject->id, $passingGrade);
+            $status = $this->getSubjectAcademicStatus($classroomId, $subject->id, $passingGrade);
 
-            if ($inRecovery === null) {
+            if ($status === 'pending') {
                 $hasPending = true;
-            } elseif ($inRecovery === true) {
+            } elseif ($status === 'recovery') {
                 $recoveryCount++;
+            } elseif ($status === 'reproved') {
+                $reprovedCount++;
             }
+        }
+
+        if ($reprovedCount > 0) {
+            return ['status' => 'reproved', 'count' => $reprovedCount];
         }
 
         if ($recoveryCount > 0) {
@@ -421,7 +560,9 @@ class Student extends Model
             return $this->isInRecoveryR1($classroomId, $subjectId, $passingGrade) === true;
         }
 
-        // Padrão / R2: verifica a nota final anual
-        return $this->isInRecovery($classroomId, $subjectId, $passingGrade) === true;
+        // Para R2: elegível se a Nota Anual (NA) ficou abaixo da média
+        $annualScore = $this->getAnnualScore($classroomId, $subjectId);
+
+        return $annualScore !== null && $annualScore < $passingGrade;
     }
 }

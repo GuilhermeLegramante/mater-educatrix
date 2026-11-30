@@ -111,19 +111,21 @@
         {{-- TABELA DE CONCEITOS --}}
         <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden backdrop-blur-sm">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[920px] text-left border-collapse">
+                <table class="w-full min-w-[1100px] text-left border-collapse">
                     <thead
                         class="bg-slate-50 text-slate-400 text-[9px] uppercase font-black tracking-widest border-b border-slate-100">
                         <tr>
                             <th class="px-6 py-4">Aluno</th>
-                            <th class="px-6 py-4">Disciplina</th>
-                            <th class="px-4 py-4 text-center">1º Bimestre</th>
-                            <th class="px-4 py-4 text-center">2º Bimestre</th>
-                            <th class="px-4 py-4 text-center">3º Bimestre</th>
-                            <th class="px-4 py-4 text-center">
-                                4º Bimestre <span class="text-gold-600">(×2)</span>
+                            <th class="px-5 py-4">Disciplina</th>
+                            <th class="px-3 py-4 text-center">1º Bim</th>
+                            <th class="px-3 py-4 text-center">2º Bim</th>
+                            <th class="px-3 py-4 text-center">3º Bim</th>
+                            <th class="px-3 py-4 text-center">
+                                4º Bim <span class="text-gold-600">(×2)</span>
                             </th>
-                            <th class="px-4 py-4 text-center">Média Final</th>
+                            <th class="px-3 py-4 text-center border-l border-slate-100">Nota Anual (NA)</th>
+                            <th class="px-3 py-4 text-center">Rec. (R)</th>
+                            <th class="px-3 py-4 text-center">Nota Final (NF)</th>
                             <th class="px-6 py-4 text-right">Situação</th>
                         </tr>
                     </thead>
@@ -133,7 +135,6 @@
                                 $student = $item['student'];
                                 $classroomId = $selectedClassroomId ?? request('classroom_id');
 
-                                // Calcula a situação geral do aluno com base nas disciplinas listadas
                                 $listedSubjects = collect($item['subjects'])->pluck('subject');
                                 $overallStatus =
                                     $classroomId && method_exists($student, 'getOverallAcademicStatus')
@@ -145,15 +146,35 @@
                                 @php
                                     $subject = $subjectData['subject'];
 
-                                    $finalFormatted =
-                                        $classroomId && method_exists($student, 'getFormattedFinalScore')
-                                            ? $student->getFormattedFinalScore($classroomId, $subject->id)
-                                            : '-';
-
-                                    $inRecovery =
-                                        $classroomId && method_exists($student, 'isInRecovery')
-                                            ? $student->isInRecovery($classroomId, $subject->id)
+                                    $annualScore =
+                                        $classroomId && method_exists($student, 'getAnnualScore')
+                                            ? $student->getAnnualScore($classroomId, $subject->id)
                                             : null;
+
+                                    $r1 =
+                                        $classroomId && method_exists($student, 'getRecoveryExamScore')
+                                            ? $student->getRecoveryExamScore($classroomId, $subject->id, 'R1')
+                                            : null;
+
+                                    $r2 =
+                                        $classroomId && method_exists($student, 'getRecoveryExamScore')
+                                            ? $student->getRecoveryExamScore($classroomId, $subject->id, 'R2')
+                                            : null;
+
+                                    $recoveryScore =
+                                        $classroomId && method_exists($student, 'getRecoveryScore')
+                                            ? $student->getRecoveryScore($classroomId, $subject->id)
+                                            : null;
+
+                                    $finalScore =
+                                        $classroomId && method_exists($student, 'getFinalScore')
+                                            ? $student->getFinalScore($classroomId, $subject->id)
+                                            : null;
+
+                                    $status =
+                                        $classroomId && method_exists($student, 'getSubjectAcademicStatus')
+                                            ? $student->getSubjectAcademicStatus($classroomId, $subject->id)
+                                            : 'pending';
                                 @endphp
 
                                 <tr class="hover:bg-slate-50/50 transition-colors">
@@ -171,10 +192,16 @@
                                                         {{ $student->name }}
                                                     </span>
 
-                                                    @if ($overallStatus['status'] === 'recovery')
+                                                    @if ($overallStatus['status'] === 'reproved')
                                                         <span
                                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
                                                             <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                            Reprovado ({{ $overallStatus['count'] }})
+                                                        </span>
+                                                    @elseif ($overallStatus['status'] === 'recovery')
+                                                        <span
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                                             Em Recuperação ({{ $overallStatus['count'] }})
                                                         </span>
                                                     @elseif ($overallStatus['status'] === 'approved')
@@ -190,7 +217,7 @@
                                     @endif
 
                                     {{-- Disciplina --}}
-                                    <td class="px-6 py-4 font-bold text-slate-600 text-xs">
+                                    <td class="px-5 py-4 font-bold text-slate-600 text-xs">
                                         {{ $subject->name }}
                                     </td>
 
@@ -229,9 +256,8 @@
                                             };
                                         @endphp
 
-                                        <td class="px-4 py-4 text-center align-middle">
+                                        <td class="px-3 py-4 text-center align-middle">
                                             <div class="flex flex-col items-center gap-1">
-                                                {{-- Área dos Conceitos --}}
                                                 <div class="flex items-center justify-center gap-1">
                                                     @if ($isOverridden && $bimester > 2)
                                                         <span class="text-[10px] font-mono text-slate-400 line-through"
@@ -248,7 +274,6 @@
                                                     </span>
                                                 </div>
 
-                                                {{-- Nota e Tag "Alt." --}}
                                                 <div class="flex items-center gap-1">
                                                     <span
                                                         class="text-[9px] font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded"
@@ -268,13 +293,49 @@
                                         </td>
                                     @endforeach
 
-                                    {{-- Média Final Ponderada --}}
-                                    <td class="px-4 py-4 text-center align-middle">
-                                        @if ($inRecovery !== null)
+                                    {{-- Nota Anual (NA) --}}
+                                    <td class="px-3 py-4 text-center align-middle border-l border-slate-100">
+                                        @if ($annualScore !== null)
                                             <span
-                                                class="inline-block px-2.5 py-1 rounded-lg font-mono font-black text-xs {{ $inRecovery ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-navy-900 text-gold-400' }}"
-                                                title="Média ponderada: (1ºB + 2ºB + 3ºB + 4ºB×2) ÷ 5">
-                                                {{ $finalFormatted }}
+                                                class="inline-block px-2 py-1 rounded-lg font-mono font-bold text-xs {{ $annualScore < 6.0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-navy-900' }}"
+                                                title="NA = (1ºB + 2ºB + 3ºB + 4ºB×2) ÷ 5">
+                                                {{ number_format($annualScore, 1, ',', '.') }}
+                                            </span>
+                                        @else
+                                            <span class="text-xs font-mono text-slate-300">-</span>
+                                        @endif
+                                    </td>
+
+                                    {{-- Nota de Recuperação (R) + Sub-legenda R1 / R2 --}}
+                                    <td class="px-3 py-4 text-center align-middle">
+                                        @if ($recoveryScore !== null || $r1 !== null || $r2 !== null)
+                                            <div class="flex flex-col items-center gap-1">
+                                                @if ($recoveryScore !== null)
+                                                    <span
+                                                        class="inline-block px-2 py-0.5 rounded-lg font-mono font-bold text-xs bg-blue-50 text-blue-800 border border-blue-200">
+                                                        {{ number_format($recoveryScore, 1, ',', '.') }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-[10px] font-mono text-slate-400">Aguard. R2</span>
+                                                @endif
+
+                                                <span class="text-[9px] font-mono text-slate-400">
+                                                    R1: {{ $r1 !== null ? number_format($r1, 1, ',', '.') : '-' }} |
+                                                    R2: {{ $r2 !== null ? number_format($r2, 1, ',', '.') : '-' }}
+                                                </span>
+                                            </div>
+                                        @else
+                                            <span class="text-xs font-mono text-slate-300">-</span>
+                                        @endif
+                                    </td>
+
+                                    {{-- Nota Final (NF) --}}
+                                    <td class="px-3 py-4 text-center align-middle">
+                                        @if ($finalScore !== null)
+                                            <span
+                                                class="inline-block px-2.5 py-1 rounded-lg font-mono font-black text-xs {{ $status === 'reproved' ? 'bg-rose-100 text-rose-800 border border-rose-200' : ($status === 'recovery' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-navy-900 text-gold-400') }}"
+                                                title="{{ $annualScore < 6.0 && $recoveryScore !== null ? 'NF = (NA + R) ÷ 2' : 'NF = NA' }}">
+                                                {{ number_format($finalScore, 1, ',', '.') }}
                                             </span>
                                         @else
                                             <span class="text-xs font-mono font-bold text-slate-300">-</span>
@@ -283,17 +344,23 @@
 
                                     {{-- Situação Final da Disciplina --}}
                                     <td class="px-6 py-4 text-right align-middle whitespace-nowrap">
-                                        @if ($inRecovery === true)
-                                            <span
-                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                Em Recuperação
-                                            </span>
-                                        @elseif ($inRecovery === false)
+                                        @if ($status === 'approved')
                                             <span
                                                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                 Aprovado
+                                            </span>
+                                        @elseif ($status === 'recovery')
+                                            <span
+                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                                Em Recuperação
+                                            </span>
+                                        @elseif ($status === 'reproved')
+                                            <span
+                                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                Reprovado
                                             </span>
                                         @else
                                             <span
@@ -306,7 +373,7 @@
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="8" class="py-12 text-center text-slate-400 italic font-serif">
+                                <td colspan="10" class="py-12 text-center text-slate-400 italic font-serif">
                                     Nenhum registro de conceito encontrado para os filtros selecionados.
                                 </td>
                             </tr>
