@@ -512,7 +512,7 @@
         <tr>
             <td width="44%">
                 <span class="label">Estudante</span>
-                <span class="value" style="font-size: 11pt;">{{ $student->name }}</span>
+                <span class="value" style="font-size: 9pt;">{{ $student->name }}</span>
             </td>
 
             <td width="20%">
@@ -531,7 +531,7 @@
             </td>
 
             <td width="20%" style="text-align: right; vertical-align: middle;">
-                <span class="label">Resultado Geral</span>
+                <span class="label">Situação</span>
                 @if ($overallStatus['status'] === 'approved')
                     <span class="badge-status badge-approved">Aprovado</span>
                 @elseif ($overallStatus['status'] === 'recovery')
@@ -552,7 +552,7 @@
             <thead>
                 <tr>
                     <th class="subject-col" rowspan="2" width="28%" style="vertical-align: middle;">
-                        Disciplinas Obrigatórias
+                        Disciplinas
                     </th>
                     <th colspan="2" width="12%">1º Bim</th>
                     <th colspan="2" width="12%">2º Bim</th>
