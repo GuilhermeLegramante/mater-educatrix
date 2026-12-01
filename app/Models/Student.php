@@ -456,10 +456,14 @@ class Student extends Model
     /**
      * Compatibilidade com as telas anteriores:
      * Retorna true se o aluno não está aprovado na disciplina ('recovery' ou 'reproved'),
-     * false se está 'approved' e null se está 'pending'.
+     * false se está 'approved' e null se está 'pending' ou fora do escopo do professor.
      */
-    public function isInRecovery(int $classroomId, int $subjectId, float $passingGrade = 6.0): ?bool
+    public function isInRecovery(int $classroomId, int $subjectId, float $passingGrade = 6.0, ?User $user = null): ?bool
     {
+        if (!$this->canUserAccessSubject($subjectId, $user)) {
+            return null;
+        }
+
         $status = $this->getSubjectAcademicStatus($classroomId, $subjectId, $passingGrade);
 
         return match ($status) {
@@ -470,16 +474,20 @@ class Student extends Model
     }
 
     /**
-     * Retorna a situação geral do aluno na turma considerando todas as disciplinas.
-     * Possíveis retornos: 'pending', 'approved', 'recovery', 'reproved'
+     * Retorna a situação geral do aluno na turma considerando apenas as disciplinas
+     * acessíveis ao usuário atual (todas para admin; apenas vinculadas para professor).
      */
-    public function getOverallAcademicStatus(int $classroomId, $subjects, float $passingGrade = 6.0): array
+    public function getOverallAcademicStatus(int $classroomId, $subjects, float $passingGrade = 6.0, ?User $user = null): array
     {
+        $accessibleSubjects = collect($subjects)->filter(
+            fn($subject) => $this->canUserAccessSubject($subject->id, $user)
+        );
+
         $recoveryCount = 0;
         $reprovedCount = 0;
         $hasPending = false;
 
-        foreach ($subjects as $subject) {
+        foreach ($accessibleSubjects as $subject) {
             $status = $this->getSubjectAcademicStatus($classroomId, $subject->id, $passingGrade);
 
             if ($status === 'pending') {
@@ -499,7 +507,7 @@ class Student extends Model
             return ['status' => 'recovery', 'count' => $recoveryCount];
         }
 
-        if ($hasPending || $subjects->isEmpty()) {
+        if ($hasPending || $accessibleSubjects->isEmpty()) {
             return ['status' => 'pending', 'count' => 0];
         }
 
@@ -527,9 +535,14 @@ class Student extends Model
 
     /**
      * Verifica se o aluno está em recuperação R1 (Meio do Ano - 1º e 2º Bimestres).
+     * Respeita o vínculo de disciplinas caso o usuário não seja administrador.
      */
-    public function isInRecoveryR1(int $classroomId, int $subjectId, float $passingGrade = 6.0): ?bool
+    public function isInRecoveryR1(int $classroomId, int $subjectId, float $passingGrade = 6.0, ?User $user = null): ?bool
     {
+        if (!$this->canUserAccessSubject($subjectId, $user)) {
+            return null;
+        }
+
         $partialScore = $this->getFirstSemesterScore($classroomId, $subjectId);
 
         if ($partialScore === null) {
@@ -564,5 +577,31 @@ class Student extends Model
         $annualScore = $this->getAnnualScore($classroomId, $subjectId);
 
         return $annualScore !== null && $annualScore < $passingGrade;
+    }
+
+    /**
+     * Verifica se o usuário tem permissão para visualizar a situação da disciplina.
+     * Administradores têm acesso total; professores apenas às disciplinas vinculadas.
+     */
+    protected function canUserAccessSubject(int $subjectId, ?User $user = null): bool
+    {
+        /** @var \App\Models\User|null $currentUser */
+        $currentUser = $user ?? auth()->user();
+
+        // Se executado fora de contexto HTTP autenticado (ex: jobs/console), permite
+        if (!$currentUser) {
+            return true;
+        }
+
+        if ($currentUser->isAdmin()) {
+            return true;
+        }
+
+        // Usa a coleção já carregada se disponível para evitar queries repetidas (N+1)
+        if ($currentUser->relationLoaded('subjects')) {
+            return $currentUser->subjects->contains('id', $subjectId);
+        }
+
+        return $currentUser->subjects()->where('subjects.id', $subjectId)->exists();
     }
 }
