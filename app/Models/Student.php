@@ -522,15 +522,19 @@ class Student extends Model
     {
         $b1 = $this->getBimesterScore($classroomId, $subjectId, 1);
         $b2 = $this->getBimesterScore($classroomId, $subjectId, 2);
+        $b3 = $this->getBimesterScore($classroomId, $subjectId, 3);
+        $b4 = $this->getBimesterScore($classroomId, $subjectId, 4);
 
-        if ($b1 === null && $b2 === null) {
+        if ($b1 === null && $b2 === null && $b3 === null && $b4 === null) {
             return null;
         }
 
         $score1 = $b1 ?? 0.0;
         $score2 = $b2 ?? 0.0;
+        $score3 = $b3 ?? 0.0;
+        $score4 = $b4 ?? 0.0;
 
-        return round(($score1 + $score2) / 2, 1);
+        return round(($score1 + $score2 + $score3 + (2 * $score4)) / 5, 1);
     }
 
     /**
