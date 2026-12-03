@@ -63,4 +63,35 @@ class PreceptoryController extends Controller
             ->route('students.show', $studentId)
             ->with('success', 'Registro removido com sucesso.');
     }
+
+    public function edit(Classroom $classroom, PreceptoryReport $preceptory)
+    {
+        abort_unless($preceptory->classroom_id === $classroom->id, 404);
+
+        $subjects = $classroom->subjects;
+        $student  = $preceptory->student;
+
+        return view('preceptory.edit', compact('classroom', 'student', 'subjects', 'preceptory'));
+    }
+
+    public function update(Request $request, Classroom $classroom, PreceptoryReport $preceptory)
+    {
+        abort_unless($preceptory->classroom_id === $classroom->id, 404);
+
+        $validated = $request->validate([
+            'content'    => 'required|string',
+            'bimester'   => 'required|integer|between:1,4',
+            'subject_id' => 'nullable|exists:subjects,id',
+        ]);
+
+        $preceptory->update([
+            'subject_id' => $validated['subject_id'] ?? null,
+            'content'    => $validated['content'],
+            'bimester'   => $validated['bimester'],
+        ]);
+
+        return redirect()
+            ->route('students.show', [$preceptory->student_id, 'bimester' => $preceptory->bimester])
+            ->with('success', 'Relato atualizado com sucesso!');
+    }
 }

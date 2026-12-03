@@ -660,13 +660,20 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 @forelse($reports as $report)
                                     @php
+                                        $classroomId =
+                                            $classroom->id ?? ($report->classroom_id ?? $activeClassroom->id);
                                         $destroyUrl = route('preceptory.destroy', [
-                                            'classroom' => $classroom->id ?? $report->classroom_id,
+                                            'classroom' => $classroomId,
+                                            'preceptory' => $report->id,
+                                        ]);
+                                        $updateUrl = route('preceptory.update', [
+                                            'classroom' => $classroomId,
                                             'preceptory' => $report->id,
                                         ]);
 
-                                        // Permite exclusão se for admin ou se for o autor do parecer
-                                        $canDeleteReport = $isAdmin || $report->user_id === $currentUser->id;
+                                        // Permite editar/excluir se for admin ou se for o autor do parecer
+                                        $canManageReport =
+                                            $isAdmin || ($currentUser && $report->user_id === $currentUser->id);
                                     @endphp
 
                                     <div
@@ -682,19 +689,33 @@
                                                     {{ $report->created_at->format('d/m/Y') }}
                                                 </span>
 
-                                                {{-- BOTÃO EXCLUIR (MOBILE) --}}
-                                                @if ($canDeleteReport)
-                                                    <button type="button"
-                                                        @click="deleteUrl = '{{ $destroyUrl }}'; showDeleteModal = true"
-                                                        class="p-1 -mr-1 text-slate-400 hover:text-rose-400 active:scale-95 transition-all md:hidden cursor-pointer"
-                                                        title="Excluir Relato">
-                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                            viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                stroke-width="2"
-                                                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                        </svg>
-                                                    </button>
+                                                {{-- BOTÕES EDITAR E EXCLUIR (MOBILE) --}}
+                                                @if ($canManageReport)
+                                                    <div class="flex items-center gap-1 md:hidden">
+                                                        <button type="button"
+                                                            onclick='openEditPreceptoryModal(@json($updateUrl), @json($report->bimester), @json($report->subject_id), @json($report->content))'
+                                                            class="p-1 text-slate-400 hover:text-gold-400 active:scale-95 transition-all cursor-pointer"
+                                                            title="Editar Relato">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                                viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                                    stroke-width="2"
+                                                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                            </svg>
+                                                        </button>
+
+                                                        <button type="button"
+                                                            @click="deleteUrl = '{{ $destroyUrl }}'; showDeleteModal = true"
+                                                            class="p-1 -mr-1 text-slate-400 hover:text-rose-400 active:scale-95 transition-all cursor-pointer"
+                                                            title="Excluir Relato">
+                                                            <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                                viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                                    stroke-width="2"
+                                                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                            </svg>
+                                                        </button>
+                                                    </div>
                                                 @endif
                                             </div>
                                         </div>
@@ -703,18 +724,34 @@
                                             "{!! nl2br(e($report->content)) !!}"
                                         </p>
 
-                                        {{-- BOTÃO EXCLUIR (DESKTOP - VISÍVEL NO HOVER) --}}
-                                        @if ($canDeleteReport)
-                                            <button type="button"
-                                                @click="deleteUrl = '{{ $destroyUrl }}'; showDeleteModal = true"
-                                                class="hidden md:flex absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-all duration-200 transform scale-95 group-hover:scale-100 z-20 items-center justify-center w-8 h-8 rounded-xl bg-slate-900/40 backdrop-blur-sm border border-white/10 text-slate-300 hover:text-rose-400 hover:bg-rose-500/20 hover:border-rose-500/30 shadow-md cursor-pointer"
-                                                title="Excluir Relato">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor"
-                                                    viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
+                                        {{-- BOTÕES EDITAR E EXCLUIR (DESKTOP - VISÍVEIS NO HOVER) --}}
+                                        @if ($canManageReport)
+                                            <div
+                                                class="hidden md:flex items-center gap-1.5 absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-all duration-200 transform scale-95 group-hover:scale-100 z-20">
+                                                <button type="button"
+                                                    onclick='openEditPreceptoryModal(@json($updateUrl), @json($report->bimester), @json($report->subject_id), @json($report->content))'
+                                                    class="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900/40 backdrop-blur-sm border border-white/10 text-slate-300 hover:text-gold-400 hover:bg-gold-500/20 hover:border-gold-500/30 shadow-md transition-all cursor-pointer"
+                                                    title="Editar Relato">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+
+                                                <button type="button"
+                                                    @click="deleteUrl = '{{ $destroyUrl }}'; showDeleteModal = true"
+                                                    class="flex items-center justify-center w-8 h-8 rounded-xl bg-slate-900/40 backdrop-blur-sm border border-white/10 text-slate-300 hover:text-rose-400 hover:bg-rose-500/20 hover:border-rose-500/30 shadow-md transition-all cursor-pointer"
+                                                    title="Excluir Relato">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            </div>
                                         @endif
                                     </div>
                                 @empty
@@ -819,7 +856,43 @@
             openModal('modal-boletim');
         }
 
+        const storePreceptoryUrl = @json(route('preceptory.store', $activeClassroom));
+        const defaultPreceptoryBimester = @json($bimester);
+        const defaultPreceptorySubject = @json($subjectId ?? '');
+
         function openPreceptoryModal() {
+            const form = document.getElementById('preceptory-form');
+            const methodField = document.getElementById('preceptory-method-field');
+            const title = document.getElementById('preceptory-modal-title');
+            const submitBtn = document.getElementById('preceptory-submit-btn');
+
+            form.action = storePreceptoryUrl;
+            methodField.innerHTML = '';
+            title.textContent = 'Novo Parecer Descritivo';
+            submitBtn.textContent = 'Gravar Parecer';
+
+            document.getElementById('preceptory-bimester').value = defaultPreceptoryBimester;
+            document.getElementById('preceptory-subject').value = defaultPreceptorySubject || '';
+            document.getElementById('preceptory-content').value = '';
+
+            openModal('modal-preceptoria');
+        }
+
+        function openEditPreceptoryModal(updateUrl, bimester, subjectId, content) {
+            const form = document.getElementById('preceptory-form');
+            const methodField = document.getElementById('preceptory-method-field');
+            const title = document.getElementById('preceptory-modal-title');
+            const submitBtn = document.getElementById('preceptory-submit-btn');
+
+            form.action = updateUrl;
+            methodField.innerHTML = '<input type="hidden" name="_method" value="PUT">';
+            title.textContent = 'Editar Parecer Descritivo';
+            submitBtn.textContent = 'Atualizar Parecer';
+
+            document.getElementById('preceptory-bimester').value = bimester;
+            document.getElementById('preceptory-subject').value = subjectId || '';
+            document.getElementById('preceptory-content').value = content || '';
+
             openModal('modal-preceptoria');
         }
 
