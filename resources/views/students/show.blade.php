@@ -672,8 +672,9 @@
                                         ]);
 
                                         // Permite editar/excluir se for admin ou se for o autor do parecer
-                                        $canManageReport =
-                                            $isAdmin || ($currentUser && $report->user_id === $currentUser->id);
+                                        // $canManageReport =
+                                        //     $isAdmin || ($currentUser && $report->user_id === $currentUser->id);
+                                        $canManageReport = true; // Permitir edição/exclusão para todos os usuários
                                     @endphp
 
                                     <div
