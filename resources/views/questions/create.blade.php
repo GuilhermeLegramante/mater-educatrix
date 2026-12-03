@@ -95,7 +95,7 @@
                     @enderror
                 </div>
 
-                {{-- Ordem de Exibição --}}
+                {{-- Ordem de Exibição e Status --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div class="space-y-2">
                         <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">
@@ -104,6 +104,20 @@
                         <input type="number" name="order_index" value="{{ old('order_index', '1') }}"
                             class="w-full bg-slate-50 border-2 @error('order_index') border-rose-500 @else border-slate-100 @enderror rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900 text-center">
                         @error('order_index')
+                            <p class="text-rose-600 text-xs font-bold mt-1 ml-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">
+                            Status da Questão
+                        </label>
+                        <select name="is_active"
+                            class="w-full bg-slate-50 border-2 @error('is_active') border-rose-500 @else border-slate-100 @enderror rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900">
+                            <option value="1" {{ old('is_active', '1') == '1' ? 'selected' : '' }}>Ativa</option>
+                            <option value="0" {{ old('is_active') === '0' ? 'selected' : '' }}>Inativa</option>
+                        </select>
+                        @error('is_active')
                             <p class="text-rose-600 text-xs font-bold mt-1 ml-1">{{ $message }}</p>
                         @enderror
                     </div>

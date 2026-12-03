@@ -13,7 +13,7 @@ class DescriptiveEvaluationController extends Controller
 {
     /**
      * Exibe a planilha de avaliação do aluno escolhido,
-     * carregando EXCLUSIVAMENTE as questões cadastradas para a sua turma.
+     * carregando EXCLUSIVAMENTE as questões cadastradas e ativas para a sua turma.
      */
     public function edit(Student $student, Request $request)
     {
@@ -27,6 +27,7 @@ class DescriptiveEvaluationController extends Controller
         // 3. Busca APENAS as perguntas de matérias cadastradas para a turma deste aluno
         $groupedQuestions = DescriptiveQuestion::whereNotNull('subject_id')
             ->where('classroom_id', $classroomId)
+            ->where('is_active', true)
             ->orderBy('order_index', 'asc')
             ->get()
             ->groupBy('subject_id');
@@ -34,6 +35,7 @@ class DescriptiveEvaluationController extends Controller
         // 4. Busca APENAS as perguntas de comportamento cadastradas para a turma deste aluno
         $behaviorQuestions = DescriptiveQuestion::whereNull('subject_id')
             ->where('classroom_id', $classroomId)
+            ->where('is_active', true)
             ->orderBy('order_index', 'asc')
             ->get();
 

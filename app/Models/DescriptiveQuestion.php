@@ -15,7 +15,20 @@ class DescriptiveQuestion extends Model
         'subject_id',   // Matéria/Disciplina (opcional)
         'classroom_id', // Turma associada (opcional)
         'order_index',  // Ordem de exibição na planilha
+        'is_active',     // Status da questão (ativa/inativa)
     ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    /**
+     * Escopo local para filtrar apenas questões ativas: DescriptiveQuestion::active()->get()
+     */
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
+    }
 
     /**
      * Relacionamento com a Disciplina/Matéria.

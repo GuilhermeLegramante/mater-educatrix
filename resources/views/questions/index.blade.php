@@ -133,13 +133,15 @@
                         <th class="px-6 py-4">Enunciado / Questão</th>
                         <th class="px-6 py-4 hidden md:table-cell">Turma</th>
                         <th class="px-6 py-4 hidden md:table-cell">Disciplina</th>
+                        <th class="px-6 py-4 text-center">Status</th>
                         <th class="px-6 py-4 text-right">Ações</th>
                     </tr>
                 </thead>
 
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($questions as $question)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr
+                            class="hover:bg-slate-50/50 transition-colors {{ !$question->is_active ? 'opacity-75 bg-slate-50/30' : '' }}">
                             <!-- Ordem -->
                             <td class="px-6 py-4 text-center">
                                 <span
@@ -170,6 +172,23 @@
                                 <span class="text-xs font-semibold text-slate-600 uppercase tracking-tight">
                                     {{ $question->subject->name ?? 'Geral' }}
                                 </span>
+                            </td>
+
+                            <!-- Status -->
+                            <td class="px-6 py-4 text-center">
+                                @if ($question->is_active)
+                                    <span
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-700">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                                        Ativa
+                                    </span>
+                                @else
+                                    <span
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-200 text-slate-600">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                                        Inativa
+                                    </span>
+                                @endif
                             </td>
 
                             <!-- Ações -->
@@ -209,7 +228,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-12 text-slate-400 text-sm font-semibold">
+                            <td colspan="6" class="text-center py-12 text-slate-400 text-sm font-semibold">
                                 Nenhuma questão descritiva encontrada.
                             </td>
                         </tr>

@@ -33,6 +33,11 @@ class DescriptiveQuestionController extends Controller
             $query->where('subject_id', $request->subject_id);
         }
 
+        // Filtro opcional por status (ativo/inativo)
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
         // 5. Executa a paginação e preserva os parâmetros de filtro nos links de página
         $questions = $query->paginate(15)->withQueryString();
 
@@ -85,6 +90,7 @@ class DescriptiveQuestionController extends Controller
             'subject_id'   => 'nullable|exists:subjects,id',
             'classroom_id' => 'nullable|exists:classrooms,id',
             'order_index'  => 'required|integer|min:0',
+            'is_active'     => 'required|boolean',
         ]);
 
         // 2. Criação do registro
@@ -127,6 +133,7 @@ class DescriptiveQuestionController extends Controller
             'subject_id'    => 'nullable|exists:subjects,id',
             'classroom_id'  => 'nullable|exists:classrooms,id',
             'order_index'   => 'required|integer|min:0',
+            'is_active'     => 'required|boolean',
         ]);
 
         // 2. Atualização do registro

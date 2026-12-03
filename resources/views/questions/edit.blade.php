@@ -71,7 +71,7 @@
                         class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900 resize-none">{{ old('question_text', $question->question_text) }}</textarea>
                 </div>
 
-                {{-- Ordem na Planilha --}}
+                {{-- Ordem na Planilha e Status --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div class="space-y-2">
                         <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">
@@ -80,6 +80,23 @@
                         <input type="number" name="order_index" value="{{ old('order_index', $question->order_index) }}"
                             required
                             class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900 text-center">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">
+                            Status da Questão
+                        </label>
+                        <select name="is_active"
+                            class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 outline-none focus:border-gold-500 transition-all font-bold text-navy-900">
+                            <option value="1"
+                                {{ old('is_active', $question->is_active ? '1' : '0') == '1' ? 'selected' : '' }}>
+                                Ativa
+                            </option>
+                            <option value="0"
+                                {{ old('is_active', $question->is_active ? '1' : '0') == '0' ? 'selected' : '' }}>
+                                Inativa
+                            </option>
+                        </select>
                     </div>
                 </div>
 
