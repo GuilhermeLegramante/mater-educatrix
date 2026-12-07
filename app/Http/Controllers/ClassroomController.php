@@ -72,7 +72,7 @@ class ClassroomController extends Controller
 
         // 5. Dados de apoio para os modais de matrícula e transferência
         $classrooms = Classroom::orderBy('name')->get();
-        $students   = Student::orderBy('name')->get();
+        $students   = Student::where('is_active', true)->orderBy('name')->get();
 
         // 6. Retorna a view com todas as variáveis necessárias
         return view('classrooms.show', compact(
