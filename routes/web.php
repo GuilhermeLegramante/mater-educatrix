@@ -161,6 +161,9 @@ Route::middleware('auth')->group(function () {
 
     // Rota Resource completa para o CRUD de Questões
     Route::resource('questions', DescriptiveQuestionController::class);
+
+    Route::patch('/students/{student}/toggle-status', [StudentController::class, 'toggleStatus'])
+        ->name('students.toggleStatus');
 });
 
 

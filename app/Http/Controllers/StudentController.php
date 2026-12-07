@@ -167,7 +167,7 @@ class StudentController extends Controller
             'subjects'
         ));
     }
-    
+
     public function destroy(Student $student)
     {
         $student->delete();
@@ -198,5 +198,19 @@ class StudentController extends Controller
         return redirect()
             ->route('students.index')
             ->with('success', 'Aluno atualizado com sucesso!');
+    }
+
+    public function toggleStatus(Student $student)
+    {
+        // Exemplo usando coluna booleana 'is_active' (true = ativo, false = inativo)
+        $student->update([
+            'is_active' => !$student->is_active,
+        ]);
+
+        $message = $student->is_active
+            ? 'Aluno reativado com sucesso!'
+            : 'Aluno inativado com sucesso!';
+
+        return back()->with('success', $message);
     }
 }

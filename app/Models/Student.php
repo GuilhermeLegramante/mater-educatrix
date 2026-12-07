@@ -13,7 +13,8 @@ class Student extends Model
     protected $fillable = [
         'name',
         'registration_number',
-        'birth_date'
+        'birth_date',
+        'is_active',
     ];
 
     /**
