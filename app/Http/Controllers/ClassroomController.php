@@ -62,7 +62,7 @@ class ClassroomController extends Controller
             'subjects',
             'students' => function ($query) {
                 // Ordena os alunos alfabeticamente por nome
-                $query->orderBy('name')
+                $query->where('is_active', true)->orderBy('name')
                     ->with(['bimesterResults', 'grades.evaluation']);
             }
         ])->findOrFail($id);
