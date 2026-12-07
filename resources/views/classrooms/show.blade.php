@@ -95,10 +95,18 @@
                                             @endphp
 
                                             <div class="flex flex-col items-center justify-center gap-1.5">
-                                                <span
-                                                    class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter bg-green-100 text-green-700">
-                                                    Ativo
-                                                </span>
+                                                {{-- Status do Aluno --}}
+                                                @if ($student->is_active)
+                                                    <span
+                                                        class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter bg-green-100 text-green-700">
+                                                        Ativo
+                                                    </span>
+                                                @else
+                                                    <span
+                                                        class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-tighter bg-amber-100 text-amber-700">
+                                                        Inativo
+                                                    </span>
+                                                @endif
 
                                                 @if ($academicStatus['status'] === 'approved')
                                                     <span
