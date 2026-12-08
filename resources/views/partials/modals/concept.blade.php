@@ -57,7 +57,7 @@
 
                 <div class="flex items-center justify-center gap-3">
                     {{-- Botão Menos --}}
-                    <button type="button" onclick="adjustQualitative(-0.1)"
+                    <button type="button" onclick="adjustQualitative(-1.0)"
                         class="w-12 h-12 bg-slate-100 hover:bg-slate-200 text-navy-900 rounded-2xl flex items-center justify-center font-black text-2xl transition-all active:scale-95 cursor-pointer select-none">
                         &minus;
                     </button>
@@ -71,7 +71,7 @@
                     </div>
 
                     {{-- Botão Mais --}}
-                    <button type="button" onclick="adjustQualitative(0.1)"
+                    <button type="button" onclick="adjustQualitative(1.0)"
                         class="w-12 h-12 bg-slate-100 hover:bg-slate-200 text-navy-900 rounded-2xl flex items-center justify-center font-black text-2xl transition-all active:scale-95 cursor-pointer select-none">
                         &#43;
                     </button>
