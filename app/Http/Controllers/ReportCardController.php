@@ -96,9 +96,23 @@ class ReportCardController extends Controller
                 if (!$classroom) continue;
 
                 $this->reportCardService->loadRelations($student, $classroom, $request);
-                $data = $this->reportCardService->getPayload($classroom, $student, $request, $settings);
 
-                $pdfContent = Pdf::loadView('pdf.report-card', $data)->setPaper('a4', 'portrait')->output();
+                $descriptiveData = $request->has('include_descriptive_evaluation')
+                    ? $this->reportCardService->getDescriptiveEvaluationData($student, $classroom)
+                    : null;
+
+                $data = $this->reportCardService->getPayload(
+                    $classroom,
+                    $student,
+                    $request,
+                    $settings,
+                    $descriptiveData
+                );
+
+                $pdfContent = Pdf::loadView('pdf.report-card', $data)
+                    ->setPaper('a4', 'portrait')
+                    ->output();
+                    
                 $zip->addFromString("boletim_" . Str::slug($student->name, '_') . "_" . Str::slug($classroom->name, '_') . ".pdf", $pdfContent);
             }
             $zip->close();
