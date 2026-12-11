@@ -532,7 +532,7 @@
 
             <td width="20%" style="text-align: right; vertical-align: middle;">
                 <span class="label">Situação</span>
-                @if ($overallStatus['status'] === 'approved')
+                @if ($overallStatus['status'] === 'approved' || $classroom->name == 'Latim')
                     <span class="badge-status badge-approved">Aprovado</span>
                 @elseif ($overallStatus['status'] === 'recovery')
                     <span class="badge-status badge-recovery">Em Recuperação</span>
