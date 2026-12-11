@@ -506,6 +506,7 @@
         $overallStatus = method_exists($student, 'getOverallAcademicStatus')
             ? $student->getOverallAcademicStatus($classroom->id, $subjects)
             : ['status' => 'pending', 'count' => 0];
+            
     @endphp
 
     <table class="student-box">
@@ -539,7 +540,9 @@
                 @elseif ($overallStatus['status'] === 'reproved')
                     <span class="badge-status badge-reproved">Reprovado</span>
                 @else
-                    <span class="badge-status badge-pending">Cursando</span>
+                    {{-- <span class="badge-status badge-pending">Cursando</span> --}}
+                    <span class="badge-status badge-approved">Aprovado</span>
+
                 @endif
             </td>
         </tr>
