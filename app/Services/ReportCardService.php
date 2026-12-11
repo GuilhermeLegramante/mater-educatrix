@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Classroom;
 use App\Models\DescriptiveQuestion;
 use App\Models\DescriptiveRating;
+use App\Models\SchoolSetting;
 use App\Models\Student;
 use Illuminate\Http\Request;
 
@@ -23,7 +24,15 @@ class ReportCardService
         }
 
         if ($request->has('include_preceptory')) {
-            $relationsToLoad['preceptoryReports'] = fn($q) => $q->where('classroom_id', $classroom->id)->with('subject');
+            $schoolSetting = SchoolSetting::first();
+
+            $activeBimester = $schoolSetting?->active_bimester;
+
+            $relationsToLoad['preceptoryReports'] = function ($q) use ($classroom, $activeBimester) {
+                $q->where('classroom_id', $classroom->id)
+                    ->when($activeBimester, fn($q) => $q->where('bimester', $activeBimester))
+                    ->with('subject');
+            };
         }
 
         if ($request->has('include_occurrences')) {
