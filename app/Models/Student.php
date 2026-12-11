@@ -451,6 +451,11 @@ class Student extends Model
 
         $finalScore = round(($annualScore + $recoveryScore) / 2, 1);
 
+        $classroom = Classroom::find($classroomId);
+        if (!$classroom->name == 'Latim') {
+            return 'approved';
+        }
+
         return $finalScore >= $passingGrade ? 'approved' : 'reproved';
     }
 
