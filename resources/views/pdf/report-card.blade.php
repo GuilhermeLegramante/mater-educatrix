@@ -628,7 +628,7 @@
 
                         {{-- Situação Final --}}
                         <td style="background-color: #f8fafc;">
-                            @if ($status === 'approved')
+                            @if ($status === 'approved' || $classroom->name === 'Latim')
                                 <span class="badge-status badge-approved">Aprovado</span>
                             @elseif ($status === 'recovery')
                                 <span class="badge-status badge-recovery">Recuperação</span>
