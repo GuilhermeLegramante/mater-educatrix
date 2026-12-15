@@ -371,13 +371,7 @@ class Student extends Model
      */
     public function getRecoveryScore(int $classroomId, int $subjectId): ?float
     {
-        // 1. Verifica se existe avaliação de recuperação única ('SINGLE')
-        $single = $this->getRecoveryExamScore($classroomId, $subjectId, 'SINGLE');
-        if ($single !== null) {
-            return $single;
-        }
-
-        // Fallback caso exista avaliação no 5º bimestre sem recovery_type preenchido
+        // 1. Verifica se existe avaliação de recuperação única no 5º bimestre (recovery_type nulo)
         $untypedGrades = $this->grades()
             ->whereHas('evaluation', function ($q) use ($classroomId, $subjectId) {
                 $q->where('classroom_id', $classroomId)
@@ -622,7 +616,7 @@ class Student extends Model
             return $this->isInRecoveryR1($classroomId, $subjectId, $passingGrade) === true;
         }
 
-        // Para recuperação única ('SINGLE') ou R2: elegível se a Nota Anual (NA) ficou abaixo da média
+        // Para recuperação única (null / 'SINGLE') ou R2: elegível se a Nota Anual (NA) ficou abaixo da média
         $annualScore = $this->getAnnualScore($classroomId, $subjectId);
 
         return $annualScore !== null && $annualScore < $passingGrade;
