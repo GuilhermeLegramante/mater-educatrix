@@ -119,6 +119,11 @@
                                                         title="Disciplinas abaixo da média final">
                                                         Em Recuperação ({{ $academicStatus['count'] }})
                                                     </span>
+                                                @elseif ($academicStatus['status'] === 'reproved')
+                                                    <span
+                                                        class="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-tighter bg-rose-50 text-rose-700 border border-rose-200">
+                                                        Reprovado ({{ $academicStatus['count'] }})
+                                                    </span>
                                                 @endif
                                             </div>
                                         </td>
