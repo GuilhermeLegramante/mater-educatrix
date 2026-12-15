@@ -572,7 +572,7 @@
                     @if ($hasAnyRecovery)
                         <th rowspan="2" width="8%"
                             style="background-color: #1e293b; border-color: #1e293b; vertical-align: middle;">
-                            Rec.
+                            R1/R2 (Média)
                         </th>
                     @endif
 
@@ -647,13 +647,13 @@
                                     <strong style="color: #92400e; font-size: 8.5pt;">
                                         {{ number_format($recoveryScore, 1, ',', '.') }}
                                     </strong>
-                                    @if ($r1Score !== null || $r2Score !== null)
+                                    {{-- @if ($r1Score !== null || $r2Score !== null)
                                         <span class="score-sub">
                                             {{ $r1Score !== null ? 'R1:' . number_format($r1Score, 1, ',', '.') : '' }}
                                             {{ $r1Score !== null && $r2Score !== null ? ' ' : '' }}
                                             {{ $r2Score !== null ? 'R2:' . number_format($r2Score, 1, ',', '.') : '' }}
                                         </span>
-                                    @endif
+                                    @endif --}}
                                 @else
                                     <span style="color: #94a3b8;">-</span>
                                 @endif
