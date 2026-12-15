@@ -682,156 +682,158 @@
                 @endforeach
             </tbody>
         </table>
+    @endif
 
-        {{-- SEÇÃO 2: RELATOS DE PRECEPTORIA --}}
-        @if ($showPreceptory && $student->preceptoryReports && $student->preceptoryReports->count() > 0)
-            <div class="section-title">Parecer Descritivo</div>
 
-            @foreach ($student->preceptoryReports as $relato)
-                <div class="preceptory-block">
-                    <div class="preceptory-meta">
-                        {{ $relato->bimester }}º Bimestre —
-                        {{ $relato->subject ? $relato->subject->name : 'Desenvolvimento Geral' }}
-                    </div>
-                    <div class="preceptory-content">
-                        "{!! nl2br(e($relato->content)) !!}"
-                    </div>
+    {{-- SEÇÃO 2: RELATOS DE PRECEPTORIA --}}
+    @if ($showPreceptory && $student->preceptoryReports && $student->preceptoryReports->count() > 0)
+        <div class="section-title">Parecer Descritivo</div>
+
+        @foreach ($student->preceptoryReports as $relato)
+            <div class="preceptory-block">
+                <div class="preceptory-meta">
+                    {{ $relato->bimester }}º Bimestre —
+                    {{ $relato->subject ? $relato->subject->name : 'Desenvolvimento Geral' }}
                 </div>
-            @endforeach
-        @endif
+                <div class="preceptory-content">
+                    "{!! nl2br(e($relato->content)) !!}"
+                </div>
+            </div>
+        @endforeach
+    @endif
 
-        {{-- SEÇÃO 3: HISTÓRICO DISCIPLINAR / OCORRÊNCIAS --}}
-        @if ($showOccurrences && $student->occurrences && $student->occurrences->count() > 0)
-            <div class="section-title">Histórico Disciplinar e de Atendimentos</div>
-            <table class="occurrence-table">
-                <thead>
-                    <tr>
-                        <th width="18%">Data / Hora</th>
-                        <th width="22%">Classificação</th>
-                        <th width="60%">Relato Oficial do Fato</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($student->occurrences as $occurrence)
-                        <tr style="page-break-inside: avoid;">
-                            <td style="text-align: center; font-family: monospace; font-size: 9pt; color: #475569;">
-                                <strong>{{ $occurrence->date->format('d/m/Y') }}</strong>
-                                {!! $occurrence->time
-                                    ? '<br><span style="font-size:8pt; color:#94a3b8;">às ' . substr($occurrence->time, 0, 5) . '</span>'
-                                    : '' !!}
-                            </td>
-                            <td>
-                                <span class="occurrence-type">{{ $occurrence->type->name }}</span>
-                                <br><span style="font-size: 7.5pt; color: #94a3b8; text-transform: uppercase;">Por:
-                                    {{ $occurrence->user?->name ?? 'Sistema' }}</span>
-                            </td>
-                            <td>
-                                <div class="occurrence-desc">
-                                    {!! nl2br(e($occurrence->description)) !!}
+    {{-- SEÇÃO 3: HISTÓRICO DISCIPLINAR / OCORRÊNCIAS --}}
+    @if ($showOccurrences && $student->occurrences && $student->occurrences->count() > 0)
+        <div class="section-title">Histórico Disciplinar e de Atendimentos</div>
+        <table class="occurrence-table">
+            <thead>
+                <tr>
+                    <th width="18%">Data / Hora</th>
+                    <th width="22%">Classificação</th>
+                    <th width="60%">Relato Oficial do Fato</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($student->occurrences as $occurrence)
+                    <tr style="page-break-inside: avoid;">
+                        <td style="text-align: center; font-family: monospace; font-size: 9pt; color: #475569;">
+                            <strong>{{ $occurrence->date->format('d/m/Y') }}</strong>
+                            {!! $occurrence->time
+                                ? '<br><span style="font-size:8pt; color:#94a3b8;">às ' . substr($occurrence->time, 0, 5) . '</span>'
+                                : '' !!}
+                        </td>
+                        <td>
+                            <span class="occurrence-type">{{ $occurrence->type->name }}</span>
+                            <br><span style="font-size: 7.5pt; color: #94a3b8; text-transform: uppercase;">Por:
+                                {{ $occurrence->user?->name ?? 'Sistema' }}</span>
+                        </td>
+                        <td>
+                            <div class="occurrence-desc">
+                                {!! nl2br(e($occurrence->description)) !!}
+                            </div>
+                            @if ($occurrence->actions_taken)
+                                <div class="occurrence-actions">
+                                    <strong>Providências aplicadas:</strong> {{ $occurrence->actions_taken }}
                                 </div>
-                                @if ($occurrence->actions_taken)
-                                    <div class="occurrence-actions">
-                                        <strong>Providências aplicadas:</strong> {{ $occurrence->actions_taken }}
-                                    </div>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 
-        {{-- BLOCO: AVALIAÇÃO DESCRITIVA / MATRIZ --}}
-        @if ($showDescriptiveEvaluation && isset($descriptiveData))
-            <div style="page-break-before: always; margin-top: 20px;">
-                <h3
-                    style="text-align: center; font-size: 14px; text-transform: uppercase; color: #0f1a34; border-bottom: 2px solid #d97706; padding-bottom: 5px;">
-                    Matriz de Avaliação Descritiva
-                </h3>
+    {{-- BLOCO: AVALIAÇÃO DESCRITIVA / MATRIZ --}}
+    @if ($showDescriptiveEvaluation && isset($descriptiveData))
+        <div style="page-break-before: always; margin-top: 20px;">
+            <h3
+                style="text-align: center; font-size: 14px; text-transform: uppercase; color: #0f1a34; border-bottom: 2px solid #d97706; padding-bottom: 5px;">
+                Matriz de Avaliação Descritiva
+            </h3>
 
+            @php
+                $labels = [
+                    'optimal' => 'Muito Bem / Sim',
+                    'partial' => 'Em Parte / Às Vezes',
+                    'critical' => 'Não / Raramente',
+                ];
+            @endphp
+
+            @foreach ($descriptiveData['questions'] as $subjectId => $questions)
                 @php
-                    $labels = [
-                        'optimal' => 'Muito Bem / Sim',
-                        'partial' => 'Em Parte / Às Vezes',
-                        'critical' => 'Não / Raramente',
-                    ];
+                    // 1. Filtra na coleção apenas as perguntas que possuem ao menos 1 resposta registrada
+                    $answeredQuestions = $questions->filter(function ($q) use ($descriptiveData) {
+                        for ($b = 1; $b <= 4; $b++) {
+                            $key = $q->id . '_' . $b;
+                            if (!empty($descriptiveData['evaluations'][$key]->rating)) {
+                                return true; // Pergunta respondida em pelo menos um bimestre
+                            }
+                        }
+                        return false; // Pergunta sem nenhuma resposta
+                    });
+
+                    $subjectName = $subjects->find($subjectId)?->name ?? 'Desenvolvimento Pessoal & Conduta';
                 @endphp
 
-                @foreach ($descriptiveData['questions'] as $subjectId => $questions)
-                    @php
-                        // 1. Filtra na coleção apenas as perguntas que possuem ao menos 1 resposta registrada
-                        $answeredQuestions = $questions->filter(function ($q) use ($descriptiveData) {
-                            for ($b = 1; $b <= 4; $b++) {
-                                $key = $q->id . '_' . $b;
-                                if (!empty($descriptiveData['evaluations'][$key]->rating)) {
-                                    return true; // Pergunta respondida em pelo menos um bimestre
-                                }
-                            }
-                            return false; // Pergunta sem nenhuma resposta
-                        });
+                {{-- 2. Exibe o bloco da disciplina apenas se houver perguntas respondidas nela --}}
+                @if ($answeredQuestions->isNotEmpty())
+                    <h4
+                        style="font-size: 11px; background-color: #f1f5f9; padding: 6px; margin-top: 15px; text-transform: uppercase;">
+                        {{ $subjectName }}
+                    </h4>
 
-                        $subjectName = $subjects->find($subjectId)?->name ?? 'Desenvolvimento Pessoal & Conduta';
-                    @endphp
-
-                    {{-- 2. Exibe o bloco da disciplina apenas se houver perguntas respondidas nela --}}
-                    @if ($answeredQuestions->isNotEmpty())
-                        <h4
-                            style="font-size: 11px; background-color: #f1f5f9; padding: 6px; margin-top: 15px; text-transform: uppercase;">
-                            {{ $subjectName }}
-                        </h4>
-
-                        <table style="width: 100%; border-collapse: collapse; font-size: 9px; margin-bottom: 10px;">
-                            <thead>
-                                <tr style="background-color: #0f1a34; color: #ffffff;">
-                                    <th style="padding: 5px; text-align: left; width: 50%;">Pergunta / Critério</th>
-                                    <th style="padding: 5px; text-align: center; width: 12.5%;">1º Bim</th>
-                                    <th style="padding: 5px; text-align: center; width: 12.5%;">2º Bim</th>
-                                    <th style="padding: 5px; text-align: center; width: 12.5%;">3º Bim</th>
-                                    <th style="padding: 5px; text-align: center; width: 12.5%;">4º Bim</th>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 9px; margin-bottom: 10px;">
+                        <thead>
+                            <tr style="background-color: #0f1a34; color: #ffffff;">
+                                <th style="padding: 5px; text-align: left; width: 50%;">Pergunta / Critério</th>
+                                <th style="padding: 5px; text-align: center; width: 12.5%;">1º Bim</th>
+                                <th style="padding: 5px; text-align: center; width: 12.5%;">2º Bim</th>
+                                <th style="padding: 5px; text-align: center; width: 12.5%;">3º Bim</th>
+                                <th style="padding: 5px; text-align: center; width: 12.5%;">4º Bim</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($answeredQuestions as $q)
+                                <tr style="border-bottom: 1px solid #e2e8f0;">
+                                    <td style="padding: 5px; text-align: left;">{{ $q->question_text }}</td>
+                                    @for ($b = 1; $b <= 4; $b++)
+                                        @php
+                                            $key = $q->id . '_' . $b;
+                                            $rating = $descriptiveData['evaluations'][$key]->rating ?? null;
+                                        @endphp
+                                        <td style="padding: 5px; text-align: center; font-weight: bold;">
+                                            {{ $rating ? $labels[$rating] ?? $rating : '-' }}
+                                        </td>
+                                    @endfor
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($answeredQuestions as $q)
-                                    <tr style="border-bottom: 1px solid #e2e8f0;">
-                                        <td style="padding: 5px; text-align: left;">{{ $q->question_text }}</td>
-                                        @for ($b = 1; $b <= 4; $b++)
-                                            @php
-                                                $key = $q->id . '_' . $b;
-                                                $rating = $descriptiveData['evaluations'][$key]->rating ?? null;
-                                            @endphp
-                                            <td style="padding: 5px; text-align: center; font-weight: bold;">
-                                                {{ $rating ? $labels[$rating] ?? $rating : '-' }}
-                                            </td>
-                                        @endfor
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                @endforeach
-            </div>
-        @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+            @endforeach
+        </div>
+    @endif
 
-        <table class="footer-signatures">
-            <tr>
-                <!-- Assinatura da Coordenação -->
-                <td class="signature-space" width="45%">
-                    <img src="{{ public_path('img/assinaturas/coordenacao.png') }}" alt="Assinatura Coordenação"
-                        class="signature-img-mini">
-                    <div class="signature-line">Assinatura da Direção / Coordenação</div>
-                </td>
+    <table class="footer-signatures">
+        <tr>
+            <!-- Assinatura da Coordenação -->
+            <td class="signature-space" width="45%">
+                <img src="{{ public_path('img/assinaturas/coordenacao.png') }}" alt="Assinatura Coordenação"
+                    class="signature-img-mini">
+                <div class="signature-line">Assinatura da Direção / Coordenação</div>
+            </td>
 
-                <!-- Espaçador central -->
-                <td width="10%"></td>
+            <!-- Espaçador central -->
+            <td width="10%"></td>
 
-                <!-- Assinatura do Tutor -->
-                <td class="signature-space" width="45%">
-                    <img src="{{ public_path("img/assinaturas/{$tutor}.png") }}" alt="Assinatura Tutor"
-                        class="signature-img-mini">
-                    <div class="signature-line">Assinatura do Tutor da Turma</div>
-                </td>
-            </tr>
-        </table>
+            <!-- Assinatura do Tutor -->
+            <td class="signature-space" width="45%">
+                <img src="{{ public_path("img/assinaturas/{$tutor}.png") }}" alt="Assinatura Tutor"
+                    class="signature-img-mini">
+                <div class="signature-line">Assinatura do Tutor da Turma</div>
+            </td>
+        </tr>
+    </table>
 </body>
 
 </html>
