@@ -572,7 +572,7 @@
                     @if ($hasAnyRecovery)
                         <th rowspan="2" width="8%"
                             style="background-color: #1e293b; border-color: #1e293b; vertical-align: middle;">
-                            R1/R2 (Média)
+                            (R1+R2)/2 (Média)
                         </th>
                     @endif
 
