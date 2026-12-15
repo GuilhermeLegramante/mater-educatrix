@@ -19,13 +19,13 @@
     <div class="max-w-6xl mx-auto animate-fade-in" x-data="{ deleteOpen: false, deleteUrl: '' }">
 
         <!-- CABEÇALHO -->
-        <div class="flex justify-between items-end mb-6 border-b border-slate-200 pb-6">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mb-6 border-b border-slate-200 pb-6">
             <div>
-                <h1 class="font-classic text-4xl text-navy-900 transition-colors">Gestão de Avaliações</h1>
-                <p class="text-slate-500">Visualize e gerencie as atividades acadêmicas aplicadas.</p>
+                <h1 class="font-classic text-3xl sm:text-4xl text-navy-900 transition-colors">Gestão de Avaliações</h1>
+                <p class="text-slate-500 text-sm">Visualize e gerencie as atividades acadêmicas aplicadas.</p>
             </div>
             <a href="{{ route('evaluations.create') }}"
-                class="bg-gold-500 text-navy-950 px-6 py-3 rounded-xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-transform shadow-lg shadow-gold-500/20 flex items-center justify-center">
+                class="bg-gold-500 text-navy-950 px-5 py-3 rounded-xl font-black uppercase text-xs tracking-widest hover:scale-105 transition-transform shadow-lg shadow-gold-500/20 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-width="3" d="M12 4v16m8-8H4" />
                 </svg>
@@ -119,7 +119,8 @@
                     <option value="2" {{ request('bimester') == '2' ? 'selected' : '' }}>2º Bimestre</option>
                     <option value="3" {{ request('bimester') == '3' ? 'selected' : '' }}>3º Bimestre</option>
                     <option value="4" {{ request('bimester') == '4' ? 'selected' : '' }}>4º Bimestre</option>
-                    <option value="5" {{ request('bimester') == '5' ? 'selected' : '' }}>5º Bimestre (Recuperação)</option>
+                    <option value="5" {{ request('bimester') == '5' ? 'selected' : '' }}>5º Bimestre (Recuperação)
+                    </option>
                 </select>
             </div>
 
@@ -140,16 +141,16 @@
         </form>
 
         {{-- TABELA DE AVALIAÇÕES --}}
-        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden mb-6">
-            <table class="w-full text-left border-collapse">
+        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-x-auto mb-6">
+            <table class="w-full min-w-[360px] text-left border-collapse">
                 <thead>
                     <tr class="text-[10px] uppercase font-black text-slate-400 bg-slate-50/50 border-b border-slate-100">
-                        <th class="px-6 py-4">Avaliação</th>
+                        <th class="px-3 sm:px-6 py-4">Avaliação</th>
                         <th class="px-6 py-4 hidden md:table-cell">Turma</th>
                         <th class="px-6 py-4 hidden md:table-cell">Disciplina</th>
-                        <th class="px-6 py-4 text-center">Bimestre</th>
-                        <th class="px-6 py-4 text-center">Scores</th>
-                        <th class="px-6 py-4 text-right">Ações</th>
+                        <th class="px-4 sm:px-6 py-4 text-center hidden sm:table-cell">Bimestre</th>
+                        <th class="px-4 sm:px-6 py-4 text-center hidden sm:table-cell">Scores</th>
+                        <th class="px-3 sm:px-6 py-4 text-right">Ações</th>
                     </tr>
                 </thead>
 
@@ -157,10 +158,13 @@
                     @forelse ($evaluations as $evaluation)
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             <!-- Nome da Avaliação -->
-                            <td class="px-6 py-4">
-                                <div class="font-bold text-navy-900">{{ $evaluation->title }}</div>
+                            <td class="px-3 sm:px-6 py-4">
+                                <div class="font-bold text-navy-900 text-sm">{{ $evaluation->title }}</div>
                                 <div class="text-[10px] text-slate-400 md:hidden">
                                     {{ $evaluation->classroom->name ?? 'Sem Turma' }} • {{ $evaluation->subject->name }}
+                                </div>
+                                <div class="text-[10px] text-slate-400 sm:hidden mt-0.5">
+                                    {{ $evaluation->bimester }}º Bim. • Max: {{ $evaluation->max_score }}
                                 </div>
                             </td>
 
@@ -180,14 +184,14 @@
                             </td>
 
                             <!-- Bimestre -->
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-4 sm:px-6 py-4 text-center hidden sm:table-cell">
                                 <span class="text-xs font-bold text-slate-500">
                                     {{ $evaluation->bimester }}º Bim.
                                 </span>
                             </td>
 
                             <!-- Score Máximo -->
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-4 sm:px-6 py-4 text-center hidden sm:table-cell">
                                 <span
                                     class="inline-block px-2 py-1 rounded-lg bg-slate-100 text-navy-900 font-mono font-bold text-xs">
                                     {{ $evaluation->max_score }}
@@ -195,12 +199,13 @@
                             </td>
 
                             <!-- Ações -->
-                            <td class="px-6 py-4 text-right">
-                                <div class="flex justify-end items-center gap-2">
+                            <td class="px-3 sm:px-6 py-4 text-right whitespace-nowrap">
+                                <div class="inline-flex justify-end items-center gap-1 sm:gap-2">
                                     <a href="{{ route('evaluations.show', $evaluation->id) }}"
-                                        class="p-2 text-slate-400 hover:text-navy-900 transition-colors"
+                                        class="p-1.5 sm:p-2 text-slate-400 hover:text-navy-900 transition-colors"
                                         title="Ver Detalhes">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -209,24 +214,26 @@
                                     </a>
 
                                     <a href="{{ route('evaluations.edit', $evaluation->id) }}"
-                                        class="p-2 text-slate-400 hover:text-gold-600 transition-colors"
+                                        class="p-1.5 sm:p-2 text-slate-400 hover:text-gold-600 transition-colors"
                                         title="Editar Avaliação">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
                                     </a>
 
                                     <a href="{{ route('grades.create', ['classroom' => $evaluation->classroom_id, 'evaluation' => $evaluation->id]) }}"
-                                        class="bg-navy-900 text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:scale-105 transition-transform shadow-md">
+                                        class="bg-navy-900 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-tighter hover:scale-105 transition-transform shadow-md">
                                         Notas
                                     </a>
 
                                     <button type="button"
                                         @click="deleteUrl = '{{ route('evaluations.destroy', $evaluation->id) }}'; deleteOpen = true"
-                                        class="p-2 text-slate-400 hover:text-rose-600 transition-colors"
+                                        class="p-1.5 sm:p-2 text-slate-400 hover:text-rose-600 transition-colors"
                                         title="Excluir Avaliação">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor"
+                                            viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
