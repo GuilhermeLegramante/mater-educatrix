@@ -364,12 +364,51 @@ class Student extends Model
 
     /**
      * Calcula a nota R de recuperação conforme a regra:
+     * - Se houver prova de recuperação única ('SINGLE' ou legado sem tipo R1/R2 no 5º bimestre): retorna ela
      * - Se fez R1 e R2: R = (R1 + R2) / 2
      * - Se fez apenas R2: R = R2
      * - Se fez apenas R1 e ainda não fez R2: retorna null (aguardando R2)
      */
     public function getRecoveryScore(int $classroomId, int $subjectId): ?float
     {
+        // 1. Verifica se existe avaliação de recuperação única ('SINGLE')
+        $single = $this->getRecoveryExamScore($classroomId, $subjectId, 'SINGLE');
+        if ($single !== null) {
+            return $single;
+        }
+
+        // Fallback caso exista avaliação no 5º bimestre sem recovery_type preenchido
+        $untypedGrades = $this->grades()
+            ->whereHas('evaluation', function ($q) use ($classroomId, $subjectId) {
+                $q->where('classroom_id', $classroomId)
+                    ->where('subject_id', $subjectId)
+                    ->where('bimester', 5)
+                    ->whereNull('recovery_type');
+            })
+            ->with('evaluation')
+            ->get();
+
+        if ($untypedGrades->isNotEmpty()) {
+            $totalWeightedScore = 0;
+            $totalWeight = 0;
+
+            foreach ($untypedGrades as $grade) {
+                $maxScore = $grade->evaluation->max_score;
+                $weight = $grade->evaluation->weight ?: 1;
+
+                if ($maxScore > 0) {
+                    $normalizedScore = ($grade->score / $maxScore) * 10;
+                    $totalWeightedScore += $normalizedScore * $weight;
+                    $totalWeight += $weight;
+                }
+            }
+
+            if ($totalWeight > 0) {
+                return round($totalWeightedScore / $totalWeight, 1);
+            }
+        }
+
+        // 2. Fluxo padrão com R1 e R2
         $r1 = $this->getRecoveryExamScore($classroomId, $subjectId, 'R1');
         $r2 = $this->getRecoveryExamScore($classroomId, $subjectId, 'R2');
 
@@ -583,7 +622,7 @@ class Student extends Model
             return $this->isInRecoveryR1($classroomId, $subjectId, $passingGrade) === true;
         }
 
-        // Para R2: elegível se a Nota Anual (NA) ficou abaixo da média
+        // Para recuperação única ('SINGLE') ou R2: elegível se a Nota Anual (NA) ficou abaixo da média
         $annualScore = $this->getAnnualScore($classroomId, $subjectId);
 
         return $annualScore !== null && $annualScore < $passingGrade;

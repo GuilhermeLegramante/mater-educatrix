@@ -115,16 +115,17 @@ class EvaluationController extends Controller
             'subject_id'    => 'required|exists:subjects,id',
             'title'         => 'required|string|max:255',
             'bimester'      => 'required|integer|between:1,5',
-            'recovery_type' => 'nullable|required_if:bimester,5|in:R1,R2',
+            'recovery_type' => 'nullable|required_if:bimester,5|in:SINGLE,R1,R2',
             'max_score'     => 'required|integer|min:1',
             'weight'        => 'required|numeric|between:1,10',
         ], [
-            'recovery_type.required_if' => 'Selecione se a recuperação é R1 (Meio do Ano) ou R2 (Final).',
+            'recovery_type.required_if' => 'Selecione o tipo de recuperação (Única, R1 ou R2).',
         ]);
 
-        // 2. Regra de negócio: 5º Bimestre sempre tem peso 10; demais bimestres limpam recovery_type
         if ((int) $validated['bimester'] === 5) {
-            $validated['weight'] = 5;
+            $recoveryType = $validated['recovery_type'] ?? 'SINGLE';
+            $validated['recovery_type'] = $recoveryType;
+            $validated['weight'] = $recoveryType === 'SINGLE' ? 10 : 5;
         } else {
             $validated['recovery_type'] = null;
         }
