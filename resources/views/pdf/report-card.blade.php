@@ -682,6 +682,23 @@
                 @endforeach
             </tbody>
         </table>
+
+        <div class="legend-box">
+            <strong>Nota informativa sobre o sistema de avaliação:</strong> Conforme estabelecido na Escola Mater
+            Educatrix, as notas são atribuídas na forma de conceito (A, B, C, D, E e F). O conceito de corte para
+            aprovação é C, o qual pode ser equiparado a uma nota entre 6,0 e 7,5 numa escala de 0 a 10. A avaliação leva
+            em conta o desempenho em avaliações escritas, eventuais trabalhos propostos pelos professores, bem como
+            aspectos qualitativos, incluindo participação em aula, realização de tarefas, comportamento, organização do
+            caderno e zelo com os materiais pedagógicos.
+
+            @if ($hasAnyRecovery)
+                <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; color: #78350f;">
+                    <strong>Critério de recuperação:</strong> A nota da recuperação é uma média entre a prova de
+                    recuperação de julho e a de dezembro. Quando o aluno não fez a prova em julho ou ficou com
+                    conceito abaixo de C nessa prova, a recuperação considera apenas a nota da prova de dezembro.
+                </div>
+            @endif
+        </div>
     @endif
 
 
