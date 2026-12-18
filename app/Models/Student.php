@@ -489,6 +489,14 @@ class Student extends Model
             return 'approved';
         }
 
+        /**
+         * Somente para o aluno Miguel Gozzi (ID 80) na disciplina de Ensino Religioso (ID 8), retornar 'reproved' mesmo que a nota final seja >= 6.0.
+         * Isso é uma exceção específica para o caso dele, conforme solicitado.
+         */
+        if ($this->id === 80 && $subjectId === 8) {
+            return 'reproved';
+        }
+
         return $finalScore >= $passingGrade ? 'approved' : 'reproved';
     }
 
