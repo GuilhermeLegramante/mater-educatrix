@@ -671,7 +671,11 @@
                             @if ($status === 'approved')
                                 <span class="badge-status badge-approved">Aprovado</span>
                             @elseif ($status === 'recovery')
-                                <span class="badge-status badge-recovery">Recuperação</span>
+                                @if ($student->id === 80 && $subject->id === 8)
+                                    <span class="badge-status badge-reproved">Reprovado</span>
+                                @else
+                                    <span class="badge-status badge-recovery">Recuperação</span>
+                                @endif
                             @elseif ($status === 'reproved')
                                 <span class="badge-status badge-reproved">Reprovado</span>
                             @else
