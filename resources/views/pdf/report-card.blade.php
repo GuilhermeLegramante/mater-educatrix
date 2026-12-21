@@ -540,6 +540,9 @@
                 @elseif ($overallStatus['status'] === 'reproved')
                     <span class="badge-status badge-reproved">Reprovado</span>
                 @else
+                    @if ($student->id === 52 || $student->id === 53)
+                        <span class="badge-status badge-approved">Aprovado</span>
+                    @endif
                     {{-- <span class="badge-status badge-pending">Cursando</span> --}}
                     <span class="badge-status badge-approved">Aprovado</span>
                 @endif
